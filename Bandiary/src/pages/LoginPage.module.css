@@ -17,19 +17,14 @@
     #5f43f6 100%
   );
   font-size: 16px;
-  font-weight: 900;
-  box-shadow:
-    0 10px 20px rgba(107, 78, 255, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(56, 35, 168, 0.2);
-  transition:
-    box-shadow 160ms ease,
+  transition: box-shadow 160ms ease,
     transform 140ms ease;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(107, 78, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .primaryButton:active {
-  box-shadow:
-    0 5px 12px rgba(107, 78, 255, 0.18),
+  box-shadow: 0 5px 12px rgba(107, 78, 255, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
   transform: scale(0.985);
 }
@@ -43,11 +38,14 @@
 .loginPage {
   position: relative;
   min-height: 100%;
-  padding: 20px 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--color-surface);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-content: stretch;
+  justify-items: center;
+  align-items: center;
+  padding: 24px 0 8px;
+  row-gap: 24px;
 }
 
 .loginSplash {
@@ -80,8 +78,7 @@
   inset: -15%;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 28% 43%, rgba(172, 183, 243, 0.25), transparent 44%),
+  background: radial-gradient(ellipse at 28% 43%, rgba(172, 183, 243, 0.25), transparent 44%),
     radial-gradient(ellipse at 76% 55%, rgba(162, 213, 240, 0.22), transparent 42%),
     radial-gradient(ellipse at 54% 66%, rgba(217, 192, 237, 0.2), transparent 38%);
   animation: loginSplashLight 3.45s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -107,11 +104,9 @@
   width: 100%;
   max-width: 340px;
   overflow: hidden;
-  padding: 38px 28px 32px;
   border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: 29px;
-  background:
-    radial-gradient(
+  background: radial-gradient(
       circle at 17% -18%,
       rgba(255, 255, 255, 0.7),
       transparent 42%
@@ -122,13 +117,11 @@
       transparent 46%
     ),
     rgba(248, 248, 252, 0.48);
-  box-shadow:
-    0 14px 38px rgba(25, 24, 31, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.12);
   text-align: center;
   backdrop-filter: blur(18px) saturate(175%);
   -webkit-backdrop-filter: blur(18px) saturate(175%);
+  padding: 32px 28px 24px;
+  box-shadow: 0 10px 28px rgba(25, 24, 31, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .loginCard::before {
@@ -166,15 +159,16 @@
 
 .loginLogo {
   display: block;
-  width: 126px;
-  height: auto;
-  margin: 0 auto 12px;
   object-fit: contain;
+  width: 126px;
+  height: 126px;
+  margin: 0 auto;
+  transform: translateY(-31px);
 }
 
-.loginLogo + p {
-  margin: 0 0 32px;
-  color: var(--color-text-muted);
+.brandMark + p {
+  margin: 0 0 28px;
+  color: var(--color-text-secondary);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -182,49 +176,48 @@
 .loginForm {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin: 0;
+  text-align: left;
 }
 
-.loginForm input,
-.loginForm select {
+.loginForm input {
   width: 100%;
   height: 52px;
   padding: 0 16px;
-  border: 1px solid rgba(86, 85, 96, 0.15);
+  border: 1px solid var(--color-text-subtle);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.36);
   color: var(--color-text-primary);
+
   /* iOS에서 입력 포커스 시 화면이 확대되지 않도록 16px 이상을 유지한다. */
   font-size: 16px;
-  line-height: 1;
   outline: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(91, 84, 122, 0.06);
   backdrop-filter: blur(10px) saturate(140%);
   -webkit-backdrop-filter: blur(10px) saturate(140%);
-  transition:
-    background-color 160ms ease,
+  transition: background-color 160ms ease,
     border-color 160ms ease,
     box-shadow 160ms ease;
+  background: rgba(255, 255, 255, 0.72);
+  line-height: 1.5;
 }
 
-.loginForm input:focus,
-.loginForm select:focus {
-  border-color: rgba(107, 78, 255, 0.72);
+.loginForm input:focus {
   background: rgba(255, 255, 255, 0.58);
-  box-shadow:
-    var(--focus-ring-primary),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring-primary);
 }
 
 .loginError {
-  margin: 0 0 14px;
-  color: var(--color-danger);
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.4;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 0;
+  color: #b52d38;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
 }
 
 .loginInputWrap {
@@ -238,25 +231,10 @@
   padding-right: 48px;
 }
 
-.loginInputPlaceholder {
-  position: absolute;
-  top: 50%;
-  left: 16px;
-  z-index: 2;
-  color: var(--color-text-subtle);
-  font-size: 16px;
-  line-height: 1;
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
 .loginClearButton {
   position: absolute;
   top: 50%;
-  right: 14px;
   z-index: 3;
-  width: 24px;
-  height: 24px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -264,6 +242,10 @@
   background: var(--color-transparent);
   transform: translateY(-50%);
   touch-action: manipulation;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
 
 .loginClearButton img {
@@ -278,33 +260,33 @@
 }
 
 .signupPrompt {
-  margin: 14px 0 -8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  color: rgba(86, 85, 96, 0.76);
   font-size: 13px;
   font-weight: 500;
-  line-height: 1.4;
   letter-spacing: -0.01em;
+  margin: 12px 0 0;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  flex-wrap: wrap;
+  line-height: 1.5;
 }
 
 .signupTextLink {
   min-width: 0;
-  min-height: 0;
-  margin: -7px -3px;
-  padding: 7px 3px;
   border-radius: 6px;
   background: transparent;
   color: var(--color-primary);
   font-size: 13px;
-  font-weight: 750;
   line-height: 1.4;
   letter-spacing: -0.01em;
-  transition:
-    opacity 140ms ease,
+  transition: opacity 140ms ease,
     transform 140ms ease;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 4px;
+  font-weight: 700;
 }
 
 .signupTextLink:active {
@@ -312,36 +294,20 @@
   transform: scale(0.97);
 }
 
-.signupTextLink:focus-visible {
-  outline: 2px solid rgba(107, 78, 255, 0.48);
-  outline-offset: 1px;
-}
-
 .loginProductMeta {
-  position: absolute;
-  right: 0;
-  bottom: calc(4px + env(safe-area-inset-bottom));
   z-index: 2;
-  max-width: 100%;
-  padding: 10px 12px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 14px;
-  background:
-    radial-gradient(
-      circle at 18% -25%,
-      rgba(255, 255, 255, 0.72),
-      transparent 52%
-    ),
-    rgba(248, 248, 252, 0.42);
-  box-shadow:
-    0 8px 22px rgba(25, 24, 31, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.08);
-  color: rgba(86, 85, 96, 0.66);
   text-align: right;
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  position: static;
+  justify-self: end;
+  padding: 8px 0 0;
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--color-text-secondary);
 }
 
 .loginProductMeta p {
@@ -350,28 +316,30 @@
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1.3;
   white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .loginProductMeta strong {
-  color: rgba(80, 70, 129, 0.78);
-  font-weight: 850;
+  color: var(--color-text-secondary);
+  font-weight: 700;
 }
 
 .loginProductMeta a {
-  margin-top: 4px;
   display: block;
-  color: rgba(94, 83, 150, 0.74);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.35;
-  white-space: nowrap;
-  transition:
-    color 140ms ease,
+  transition: color 140ms ease,
     opacity 140ms ease;
+  margin-top: 0;
+  padding: 8px 0;
+  min-height: 36px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .loginProductMeta a:active {
@@ -384,6 +352,53 @@
   outline-offset: 2px;
 }
 
+.loginSplash.leaving .loginSplashContent {
+  opacity: 0;
+  transform: scale(1.035);
+  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brandMark {
+  height: 64px;
+  overflow: hidden;
+  margin: 0 auto 8px;
+}
+
+.loginField {
+  min-width: 0;
+}
+
+.loginLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.loginForm input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.primaryButton:focus-visible,
+.loginClearButton:focus-visible,
+.signupTextLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 @supports not (
   (-webkit-backdrop-filter: blur(1px)) or
     (backdrop-filter: blur(1px))
@@ -392,23 +407,15 @@
     background: rgba(248, 248, 252, 0.96);
   }
 
-  .loginForm input,
-  .loginForm select {
+  .loginForm input {
     background: rgba(255, 255, 255, 0.92);
-  }
-
-  .loginProductMeta {
-    background: rgba(248, 248, 252, 0.96);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .primaryButton:hover {
-    box-shadow:
-      0 12px 24px rgba(107, 78, 255, 0.26),
-      inset 0 1px 0 rgba(255, 255, 255, 0.38),
-      inset 0 -1px 0 rgba(56, 35, 168, 0.2);
     transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(107, 78, 255, 0.22);
   }
 
   .signupTextLink:hover {
@@ -422,25 +429,29 @@
 
 @media (max-width: 360px) {
   .loginCard {
-    padding: 34px 20px 28px;
+    padding: 24px 20px 20px;
   }
 
-  .loginProductMeta {
-    padding: 9px 10px;
+  .brandMark + p {
+    margin-bottom: 24px;
   }
 
-  .loginProductMeta p,
-  .loginProductMeta a {
-    font-size: 9px;
+  .signupPrompt {
+    gap: 2px;
+    font-size: 12px;
+  }
+
+  .signupTextLink {
+    font-size: 12px;
   }
 }
 
 @media (max-height: 700px) {
   .loginPage {
     min-height: 100%;
-    padding-top: 32px;
-    padding-bottom: 104px;
-    align-items: flex-start;
+    padding-top: 24px;
+    padding-bottom: 8px;
+    align-items: center;
   }
 }
 
@@ -448,9 +459,31 @@
   .primaryButton,
   .signupTextLink,
   .loginProductMeta a,
-  .loginForm input,
-  .loginForm select {
+  .loginClearButton,
+  .loginForm input {
     transition: none;
+  }
+
+  .loginSplash,
+  .loginSplash.leaving,
+  .loginSplashWelcome,
+  .loginSplash::before {
+    animation: none;
+  }
+
+  .loginSplash.leaving .loginSplashContent {
+    transition: none;
+    transform: none;
+  }
+
+  .primaryButton:hover,
+  .primaryButton:active,
+  .signupTextLink:active {
+    transform: none;
+  }
+
+  .loginClearButton:active {
+    transform: translateY(-50%);
   }
 }
 
@@ -459,16 +492,11 @@
     opacity: 0;
     transform: translate3d(-3%, 2%, 0) scale(0.94);
   }
+
   to {
     opacity: 1;
     transform: translate3d(2%, -1%, 0) scale(1.04);
   }
-}
-
-.loginSplash.leaving .loginSplashContent {
-  opacity: 0;
-  transform: scale(1.035);
-  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes loginSplashEnter {
@@ -500,18 +528,16 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .loginSplash,
-  .loginSplash.leaving,
-  .loginSplashWelcome,
-  .loginSplash::before {
-    animation: none;
+@media (prefers-reduced-transparency: reduce) {
+  .loginCard {
+    background: var(--color-surface-subtle);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .loginSplash.leaving .loginSplashContent {
-    transition: none;
-    transform: none;
+  .loginForm input {
+    background: var(--color-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

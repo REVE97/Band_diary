@@ -13,6 +13,11 @@ const LOGIN_SPLASH_FADE_DELAY = 2800
 const LOGIN_SPLASH_DURATION = 3450
 const APP_VERSION = '0.4.0'
 const BUG_REPORT_EMAIL = 'zxcv9675@naver.com'
+const LOGIN_ERRORS = {
+  missing: '아이디와 비밀번호를 모두 입력해주세요.',
+  password: '비밀번호는 숫자로 입력해주세요.',
+  mismatch: '아이디 또는 비밀번호가 일치하지 않습니다.',
+}
 
 const shouldShowLoginSplash = () => {
   const prefersReducedMotion = window.matchMedia(
@@ -37,28 +42,41 @@ function LoginPage() {
     loginPassword: '',
   })
 
-  const [errorMessage, setErrorMessage] = useState('')
+  const [errorType, setErrorType] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [users, setUsers] = useState([])
+  const [isUsersLoading, setIsUsersLoading] = useState(true)
   const [isLoginSplashVisible, setIsLoginSplashVisible] = useState(
     shouldShowLoginSplash
   )
   const [isLoginSplashLeaving, setIsLoginSplashLeaving] = useState(false)
 
+  const errorMessage = loadError || LOGIN_ERRORS[errorType] || ''
+  const isUserIdInvalid = errorType === 'mismatch' ||
+    (errorType === 'missing' && !loginForm.loginUserId.trim())
+  const isPasswordInvalid = errorType === 'mismatch' || errorType === 'password' ||
+    (errorType === 'missing' && !loginForm.loginPassword.trim())
+
   useEffect(() => {
     let isActive = true
 
     const loadUsers = async () => {
-      const { data, error } = await supabase.from('users').select('*')
+      try {
+        const { data, error } = await supabase.from('users').select('*')
 
-      if (!isActive) return
+        if (!isActive) return
+        if (error) throw error
 
-      if (error) {
+        setUsers(data ?? [])
+      } catch (error) {
+        if (!isActive) return
+
         console.error(error)
-        setErrorMessage('사용자 정보를 불러오지 못했습니다.')
-        return
+        setLoadError('사용자 정보를 불러오지 못했습니다.')
+      } finally {
+        if (isActive) setIsUsersLoading(false)
       }
-
-      setUsers(data)
     }
 
     loadUsers()
@@ -66,7 +84,7 @@ function LoginPage() {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [loadAttempt])
 
   useEffect(() => {
     if (!isLoginSplashVisible) return undefined
@@ -94,7 +112,7 @@ function LoginPage() {
       [name]: value,
     }))
 
-    setErrorMessage('')
+    setErrorType('')
   }
 
   // 입력값 초기화
@@ -104,7 +122,7 @@ function LoginPage() {
       [name]: '',
     }))
 
-    setErrorMessage('')
+    setErrorType('')
 
     // X 버튼 클릭 후에도 input 포커스를 유지
     // 미러링 환경에서 placeholder/입력 이벤트가 섞이는 현상을 줄이기 위함
@@ -121,16 +139,29 @@ function LoginPage() {
     })
   }
 
-  const handleLogin = () => {
+  const handleLogin = (event) => {
+    event.preventDefault()
+    if (isUsersLoading) return
+
+    if (loadError) {
+      setLoadError('')
+      setErrorType('')
+      setIsUsersLoading(true)
+      setLoadAttempt((attempt) => attempt + 1)
+      return
+    }
+
     const { loginUserId, loginPassword } = loginForm
 
     if (!loginUserId.trim() || !loginPassword.trim()) {
-      setErrorMessage('아이디와 비밀번호를 모두 입력해주세요.')
+      setErrorType('missing')
+      const firstMissingInput = !loginUserId.trim() ? userIdInputRef : passwordInputRef
+      firstMissingInput.current?.focus()
       return
     }
 
     if (Number.isNaN(Number(loginPassword))) {
-      setErrorMessage('비밀번호는 숫자로 입력해주세요.')
+      setErrorType('password')
       return
     }
 
@@ -141,7 +172,7 @@ function LoginPage() {
     )
 
     if (!matchedUser) {
-      setErrorMessage('아이디 또는 비밀번호가 일치하지 않습니다.')
+      setErrorType('mismatch')
       return
     }
 
@@ -185,88 +216,103 @@ function LoginPage() {
         aria-hidden={isLoginSplashVisible || undefined}
         inert={isLoginSplashVisible || undefined}
       >
-        <img src={logo} alt="Bandiary" className={styles.loginLogo} />
+        <h1 className={styles.srOnly}>Bandiary 로그인</h1>
+        <div className={styles.brandMark}>
+          <img src={logo} alt="Bandiary" className={styles.loginLogo} />
+        </div>
         <p>밴드를 위한 다이어리 서비스</p>
 
-        <div className={styles.loginForm}>
-          <div className={styles.loginInputWrap}>
-            <input
-              ref={userIdInputRef}
-              type="text"
-              name="loginUserId"
-              value={loginForm.loginUserId}
-              onChange={handleInputChange}
-              aria-label="아이디"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
+        <form onSubmit={handleLogin} noValidate>
+          <div className={styles.loginForm}>
+            <div className={styles.loginField}>
+              <label htmlFor="loginUserId" className={styles.loginLabel}>
+                아이디
+              </label>
+              <div className={styles.loginInputWrap}>
+                <input
+                  id="loginUserId"
+                  ref={userIdInputRef}
+                  type="text"
+                  name="loginUserId"
+                  value={loginForm.loginUserId}
+                  onChange={handleInputChange}
+                  aria-describedby={errorMessage ? 'login-feedback' : undefined}
+                  aria-invalid={isUserIdInvalid || undefined}
+                  autoComplete="username"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
 
-            {!loginForm.loginUserId && (
-              <span className={styles.loginInputPlaceholder}>아이디</span>
-            )}
+                {loginForm.loginUserId && (
+                  <button
+                    type="button"
+                    className={styles.loginClearButton}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => handleClearInput('loginUserId', userIdInputRef)}
+                    aria-label="아이디 입력값 지우기"
+                  >
+                    <img src={clearIcon} alt="" />
+                  </button>
+                )}
+              </div>
+            </div>
 
-            {loginForm.loginUserId && (
-              <button
-                type="button"
-                className={styles.loginClearButton}
-                tabIndex={-1}
-                onPointerDown={(event) => {
-                  event.preventDefault()
-                  handleClearInput('loginUserId', userIdInputRef)
-                }}
-                aria-label="아이디 입력값 지우기"
-              >
-                <img src={clearIcon} alt="" />
-              </button>
-            )}
+            <div className={styles.loginField}>
+              <label htmlFor="loginPassword" className={styles.loginLabel}>
+                비밀번호
+              </label>
+              <div className={styles.loginInputWrap}>
+                <input
+                  id="loginPassword"
+                  ref={passwordInputRef}
+                  type="password"
+                  name="loginPassword"
+                  value={loginForm.loginPassword}
+                  onChange={handleInputChange}
+                  aria-describedby={errorMessage ? 'login-feedback' : undefined}
+                  aria-invalid={isPasswordInvalid || undefined}
+                  autoComplete="current-password"
+                  inputMode="numeric"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+
+                {loginForm.loginPassword && (
+                  <button
+                    type="button"
+                    className={styles.loginClearButton}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => handleClearInput('loginPassword', passwordInputRef)}
+                    aria-label="비밀번호 입력값 지우기"
+                  >
+                    <img src={clearIcon} alt="" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className={styles.loginInputWrap}>
-            <input
-              ref={passwordInputRef}
-              type="password"
-              name="loginPassword"
-              value={loginForm.loginPassword}
-              onChange={handleInputChange}
-              aria-label="비밀번호"
-              autoComplete="new-password"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
+          <p
+            id="login-feedback"
+            className={styles.loginError}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {errorMessage}
+          </p>
 
-            {!loginForm.loginPassword && (
-              <span className={styles.loginInputPlaceholder}>비밀번호</span>
-            )}
-
-            {loginForm.loginPassword && (
-              <button
-                type="button"
-                className={styles.loginClearButton}
-                tabIndex={-1}
-                onPointerDown={(event) => {
-                  event.preventDefault()
-                  handleClearInput('loginPassword', passwordInputRef)
-                }}
-                aria-label="비밀번호 입력값 지우기"
-              >
-                <img src={clearIcon} alt="" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {errorMessage && <p className={styles.loginError}>{errorMessage}</p>}
-
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={handleLogin}
-        >
-          로그인
-        </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={isUsersLoading}
+            aria-busy={isUsersLoading}
+          >
+            {isUsersLoading ? '로그인 준비 중…' : loadError ? '다시 시도' : '로그인'}
+          </button>
+        </form>
 
         <p className={styles.signupPrompt}>
           <span>밴드 기록을 시작해볼까요?</span>
