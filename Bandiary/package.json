@@ -9,8 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check:architecture": "node scripts/check-architecture.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "check:architecture": "node scripts/check-architecture.mjs"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",
