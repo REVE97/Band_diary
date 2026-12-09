@@ -46,6 +46,7 @@ export function useLoginPage() {
   const [errorType, setErrorType] = useState('')
   const [loadError, setLoadError] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
+  const [isSignupContactVisible, setIsSignupContactVisible] = useState(false)
   const [users, setUsers] = useState<UserRow[]>([])
   const [isUsersLoading, setIsUsersLoading] = useState(true)
   const [isLoginSplashVisible, setIsLoginSplashVisible] = useState(
@@ -191,7 +192,7 @@ export function useLoginPage() {
   }
 
   const handleSignupContact = () => {
-    window.alert('회원가입은 관리자에게 문의해주세요.\nzxcv9675@naver.com')
+    setIsSignupContactVisible((visible) => !visible)
   }
   return {
     userIdInputRef,
@@ -208,6 +209,7 @@ export function useLoginPage() {
     handleClearInput,
     handleLogin,
     handleSignupContact,
+    isSignupContactVisible,
     APP_VERSION,
     BUG_REPORT_EMAIL,
   }

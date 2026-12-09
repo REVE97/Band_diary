@@ -37,7 +37,19 @@
 .loginOnly {
   height: 100vh;
   height: 100dvh;
-  padding-bottom: 24px;
+  padding: 0;
+}
+
+.loginShell {
+  color-scheme: light dark;
+  --color-surface: light-dark(#ffffff, #1b1b1e);
+  --color-text-primary: light-dark(#19181f, #f2f1f5);
+  --color-text-secondary: light-dark(#565560, #bab8c4);
+  --color-text-muted: light-dark(#686772, #a6a3b2);
+  --color-border: light-dark(#e3e3e8, #3b3943);
+  --color-primary: light-dark(#6b4eff, #b3a5ff);
+  color: var(--color-text-primary);
+  box-shadow: none;
 }
 
 @media (min-width: 431px) {
@@ -56,5 +68,14 @@
   .loginOnly {
     height: calc(100vh - 48px);
     height: calc(100dvh - 48px);
+  }
+
+  .loginShell {
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+  }
+
+  .loginShell .loginOnly {
+    height: 100%;
   }
 }

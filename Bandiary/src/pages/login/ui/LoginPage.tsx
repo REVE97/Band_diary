@@ -1,5 +1,4 @@
 import styles from '@/pages/login/ui/LoginPage.module.css'
-import clearIcon from '@/shared/assets/images/clear_input.svg'
 import logo from '@/shared/assets/images/logo.svg'
 import welcomeHandwriting from '@/shared/assets/images/welcome-handwriting.svg'
 import { useLoginPage } from '../model/useLoginPage'
@@ -20,12 +19,13 @@ function LoginPage() {
     handleClearInput,
     handleLogin,
     handleSignupContact,
+    isSignupContactVisible,
     APP_VERSION,
     BUG_REPORT_EMAIL,
   } = useLoginPage()
 
   return (
-    <div className={`${styles.page} ${styles.loginPage}`}>
+    <div className={styles.loginPage}>
       {isLoginSplashVisible && (
         <div
           className={`${styles.loginSplash} ${isLoginSplashLeaving ? styles.leaving : ''
@@ -43,15 +43,15 @@ function LoginPage() {
       )}
 
       <div
-        className={styles.loginCard}
+        className={styles.loginContent}
         aria-hidden={isLoginSplashVisible || undefined}
         inert={isLoginSplashVisible || undefined}
       >
-        <h1 className={styles.srOnly}>Bandiary 로그인</h1>
-        <div className={styles.brandMark}>
-          <img src={logo} alt="Bandiary" className={styles.loginLogo} />
-        </div>
-        <p>밴드를 위한 다이어리 서비스</p>
+        <header className={styles.brandMark}>
+          <img src={logo} alt="Bandiary" className={styles.loginLogo} width={160} height={80} />
+          <p>밴드를 위한 다이어리 서비스</p>
+        </header>
+        <h1 className={styles.loginTitle}>로그인</h1>
 
         <form onSubmit={handleLogin} noValidate>
           <div className={styles.loginForm}>
@@ -83,7 +83,7 @@ function LoginPage() {
                     onClick={() => handleClearInput('loginUserId', userIdInputRef)}
                     aria-label="아이디 입력값 지우기"
                   >
-                    <img src={clearIcon} alt="" />
+                    지우기
                   </button>
                 )}
               </div>
@@ -101,7 +101,7 @@ function LoginPage() {
                   name="loginPassword"
                   value={loginForm.loginPassword}
                   onChange={handleInputChange}
-                  aria-describedby={errorMessage ? 'login-feedback' : undefined}
+                  aria-describedby={errorMessage ? 'login-password-hint login-feedback' : 'login-password-hint'}
                   aria-invalid={isPasswordInvalid || undefined}
                   autoComplete="current-password"
                   inputMode="numeric"
@@ -118,10 +118,13 @@ function LoginPage() {
                     onClick={() => handleClearInput('loginPassword', passwordInputRef)}
                     aria-label="비밀번호 입력값 지우기"
                   >
-                    <img src={clearIcon} alt="" />
+                    지우기
                   </button>
                 )}
               </div>
+              <p id="login-password-hint" className={styles.loginHint}>
+                숫자로 된 비밀번호를 입력해주세요
+              </p>
             </div>
           </div>
 
@@ -151,10 +154,21 @@ function LoginPage() {
             type="button"
             className={styles.signupTextLink}
             onClick={handleSignupContact}
-            aria-label="Sign up 관리자 문의"
+            aria-expanded={isSignupContactVisible}
+            aria-controls="login-signup-contact"
           >
-            Sign up
+            가입 문의
           </button>
+        </p>
+        <p
+          id="login-signup-contact"
+          className={styles.signupContact}
+          role="status"
+          hidden={!isSignupContactVisible}
+        >
+          회원가입은 관리자에게 문의해주세요
+          <br />
+          {BUG_REPORT_EMAIL}
         </p>
       </div>
 
