@@ -10,7 +10,7 @@ const LOGIN_SPLASH_FADE_DELAY = 2800
 
 const LOGIN_SPLASH_DURATION = 3450
 
-const APP_VERSION = '0.4.0'
+const APP_VERSION = '0.6.0'
 
 const BUG_REPORT_EMAIL = 'zxcv9675@naver.com'
 
