@@ -7,7 +7,7 @@ import logoutIcon from '@/shared/assets/images/logout.svg'
 import styles from '@/app/layouts/AppHeader.module.css'
 import LogoutConfirmModal from '@/app/layouts/modal/LogoutConfirmModal'
 
-function AppHeader() {
+function AppHeader({ isHome }: { isHome: boolean }) {
   const navigate = useNavigate()
 
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false)
@@ -35,7 +35,7 @@ function AppHeader() {
 
   return (
     <>
-      <header className={styles.header}>
+      <header className={isHome ? `${styles.header} ${styles.homeHeader}` : styles.header}>
         <Link to="/home" className={styles.logo} draggable={false}>
           <img
             src={logo}

@@ -1,456 +1,238 @@
-/* Local styles for HomePage.jsx */
-
 .page {
-  padding-bottom: 20px;
+  padding: 0 2px 20px;
+  color: var(--color-text-primary);
 }
 
 .userGreeting {
   position: relative;
-  z-index: 2;
-  width: 100%;
-  margin-top: 10px;
-  padding: 18px;
   display: flex;
   align-items: center;
   gap: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.userGreeting h2 {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: -0.7px;
-}
-
-.userGreeting p {
-  margin: 7px 0 0;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 1.45;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .profileAvatarWrap {
   position: relative;
-  flex: 0 0 auto;
-}
-
-.profileAvatar {
-  width: 82px;
-  height: 82px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface-muted);
+  flex: none;
 }
 
 .profileAvatar img {
-  width: 100%;
-  height: 100%;
   display: block;
+  width: 88px;
+  height: 88px;
   object-fit: cover;
+  border-radius: 8px;
+}
+
+.profileEditButton {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--color-transparent);
+}
+
+.profileEditButton img {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border: 1px solid var(--color-border);
   border-radius: 50%;
+  background: var(--color-surface);
 }
 
 .profileSummary {
   flex: 1;
   min-width: 0;
+  position: relative;
 }
 
 .profileMetadata {
-  margin-top: 7px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 0 8px;
 }
 
-.profileMetadata p {
+.profileMetadata h1 {
   margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.userGreeting p {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .memberInfo {
   position: relative;
-  isolation: isolate;
-  min-height: 26px;
-  padding: 2px 8px 2px 4px;
+  display: flex;
+  align-items: center;
+}
+
+.membersButton,.snsList a {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  border-radius: 999px;
-  background:
-    radial-gradient(
-      circle at 24% -45%,
-      rgba(255, 255, 255, 0.72),
-      transparent 52%
-    ),
-    radial-gradient(
-      circle at 82% 145%,
-      rgba(107, 78, 255, 0.12),
-      transparent 55%
-    ),
-    rgba(248, 248, 252, 0.5);
+  min-height: 44px;
+  padding: 0;
   color: var(--color-text-secondary);
-  box-shadow:
-    0 4px 10px rgba(25, 24, 31, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.12);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
+  background: var(--color-transparent);
+  border-radius: 4px;
 }
 
 .membersButton {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--color-transparent);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .membersButton img {
-  width: 17px;
-  height: 17px;
-  display: block;
-}
-
-.membersButton:active {
-  transform: scale(0.94);
-  background: rgba(86, 85, 96, 0.08);
-}
-
-.membersButton:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  width: 16px;
+  height: 16px;
 }
 
 .membersTooltip {
   position: absolute;
-  top: calc(100% + 7px);
-  right: 0;
-  z-index: 10;
-  width: max-content;
-  min-width: 180px;
-  max-width: 240px;
-  padding: 9px 11px;
-  border: 1px solid var(--color-primary-border);
-  border-radius: 10px;
+  top: 100%;
+  inset-inline-end: 0;
+  z-index: 5;
+  width: 144px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   background: var(--color-surface);
-  color: var(--color-text-secondary);
   box-shadow: var(--shadow-card);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.45;
-  word-break: break-word;
-}
-
-.membersTooltip::before {
-  position: absolute;
-  top: -5px;
-  right: 38px;
-  width: 8px;
-  height: 8px;
-  border-top: 1px solid var(--color-primary-border);
-  border-left: 1px solid var(--color-primary-border);
-  background: var(--color-surface);
-  content: '';
-  transform: rotate(45deg);
-}
-
-.membersTooltip ul {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(72px, max-content);
-  gap: 6px 12px;
-  max-width: 218px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  list-style: none;
-}
-
-.membersTooltip li {
-  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .membersTooltip strong {
-  margin-bottom: 7px;
-  padding-bottom: 7px;
   display: block;
-  border-bottom: 1px solid var(--color-divider);
-  color: var(--color-primary);
-  font-size: 11px;
-  font-weight: 900;
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
-.contentListSection {
-  margin-top: 12px;
-}
-
-.homeCardGrid {
-  margin-top: 0;
+.membersTooltip ul {
   display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.pagination {
-  position: relative;
-  isolation: isolate;
-  width: max-content;
-  max-width: 100%;
-  min-height: 46px;
-  margin: 18px auto 0;
-  padding: 5px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  border-radius: 23px;
-  background: radial-gradient(
-      circle at 17% -28%,
-      rgba(255, 255, 255, 0.62),
-      transparent 44%
-    ),
-    radial-gradient(
-      circle at 80% 135%,
-      rgba(107, 78, 255, 0.12),
-      transparent 48%
-    ),
-    rgba(248, 248, 252, 0.38);
-  box-shadow:
-    0 10px 28px rgba(25, 24, 31, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.14);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-}
-
-.pagination::before {
-  content: "";
-  position: absolute;
-  top: 1px;
-  right: 9px;
-  left: 9px;
-  z-index: 0;
-  height: 18px;
-  border-radius: 50%;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.3),
-    transparent
-  );
-  filter: blur(5px);
-  pointer-events: none;
-}
-
-.pagination::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  pointer-events: none;
-}
-
-.paginationNumbers {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.paginationNumbers::-webkit-scrollbar {
-  display: none;
-}
-
-.paginationButton,
-.paginationArrow {
-  position: relative;
-  z-index: 1;
-  width: 34px;
-  height: 34px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
   padding: 0;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border-radius: 15px;
-  background: transparent;
-  color: rgba(86, 85, 96, 0.76);
-  font-size: 12px;
-  font-weight: 850;
-  line-height: 1;
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 140ms ease;
-}
-
-.paginationArrow {
-  font-size: 23px;
-  font-weight: 500;
-}
-
-.paginationActive {
-  background: radial-gradient(
-      circle at 50% -12%,
-      rgba(255, 255, 255, 0.74),
-      transparent 54%
-    ),
-    rgba(241, 239, 255, 0.62);
-  color: var(--color-primary);
-  box-shadow:
-    0 5px 13px rgba(107, 78, 255, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(107, 78, 255, 0.12);
-}
-
-.paginationButton:active:not(:disabled),
-.paginationArrow:active:not(:disabled) {
-  transform: scale(0.92);
-}
-
-.paginationButton:focus-visible,
-.paginationArrow:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
-.paginationButton:disabled,
-.paginationArrow:disabled {
-  cursor: default;
-  opacity: 0.28;
-}
-
-@supports not (
-  (-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))
-) {
-  .pagination {
-    background: rgba(248, 248, 252, 0.96);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .paginationButton,
-  .paginationArrow {
-    transition: none;
-  }
-}
-
-.contentAddButton {
-  position: fixed;
-  right: max(18px, calc((100vw - 430px) / 2 + 22px));
-  bottom: calc(112px + env(safe-area-inset-bottom));
-  z-index: 90;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-}
-
-.contentAddButton img {
-  width: 24px;
-  height: 24px;
-  display: block;
-}
-
-.profileEditButton {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-primary);
-  box-shadow: var(--shadow-button);
-}
-
-.profileEditButton img {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
-.profileEditButton:active {
-  transform: scale(0.94);
+  list-style: none;
 }
 
 .snsList {
-  margin-top: 13px;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .snsList a {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
-}
-
-.snsList a:active {
-  transform: scale(0.94);
-  background: var(--color-surface-subtle);
-  border-color: var(--color-primary-border);
+  font-size: 12px;
 }
 
 .snsList img {
-  width: 20px;
-  height: 20px;
-  display: block;
-  object-fit: contain;
-  cursor: pointer;
+  width: 14px;
+  height: 14px;
+  filter: grayscale(1);
+}
+
+.archiveHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 24px 0 12px;
+}
+
+.archiveHead h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.addRecord {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-on-accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
 }
 
 .contentEmptyBox {
-  margin-top: 10px;
-  padding: 26px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 800;
+  padding: 40px 16px;
+  color: var(--color-text-secondary);
   text-align: center;
+  font-size: 14px;
+}
+
+.pagination,.paginationNumbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination {
+  margin: 16px auto 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.paginationNumbers {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.paginationButton,.paginationArrow {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  background: var(--color-transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.paginationArrow {
+  font-size: 20px;
+}
+
+.paginationActive {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.paginationArrow:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.page :is(button,a):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }

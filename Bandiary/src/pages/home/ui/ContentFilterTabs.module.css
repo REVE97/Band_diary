@@ -1,184 +1,37 @@
-.section {
-  margin-top: 14px;
-}
-
 .row {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  padding: 5px;
-  display: grid;
-  grid-template-columns: repeat(
-    var(--filter-column-count, 5),
-    minmax(0, 1fr)
-  );
-  gap: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.58);
-  border-radius: 22px;
-  background:
-    radial-gradient(
-      circle at 17% -28%,
-      rgba(255, 255, 255, 0.34),
-      transparent 44%
-    ),
-    radial-gradient(
-      circle at 80% 135%,
-      rgba(107, 78, 255, 0.035),
-      transparent 48%
-    ),
-    rgba(248, 248, 252, 0.12);
-  box-shadow:
-    0 10px 28px rgba(25, 24, 31, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.68),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.08);
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-}
-
-.row::before {
-  content: "";
-  position: absolute;
-  top: 1px;
-  right: 9px;
-  left: 9px;
-  z-index: 0;
-  height: 20px;
-  border-radius: 50%;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.16),
-    transparent
-  );
-  filter: blur(5px);
-  pointer-events: none;
-}
-
-.row::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .button {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  width: 100%;
-  height: 48px;
-  padding: 0 5px;
-  display: flex;
+  flex: 1 0 auto;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: 17px;
-  background: var(--color-transparent);
-  color: rgba(86, 85, 96, 0.76);
-  box-shadow: none;
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 140ms ease;
-}
-
-.button.active {
-  background:
-    radial-gradient(
-      circle at 50% -12%,
-      rgba(255, 255, 255, 0.44),
-      transparent 54%
-    ),
-    rgba(241, 239, 255, 0.3);
-  box-shadow:
-    0 5px 13px rgba(107, 78, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.66),
-    inset 0 -1px 0 rgba(107, 78, 255, 0.07);
-}
-
-.button:active {
-  transform: scale(0.95);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
-.icon {
-  width: 18px;
-  height: 18px;
-  display: block;
-  flex: 0 0 auto;
-}
-
-.text {
-  min-width: 0;
-  display: flex;
-  align-items: center;
   gap: 4px;
-  color: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 4px;
+  border-bottom: 2px solid var(--color-transparent);
+  background: var(--color-transparent);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.button[aria-pressed="true"] {
+  border-bottom-color: currentColor;
+  color: var(--color-primary-strong);
+  font-weight: 600;
 }
 
 .count {
-  color: inherit;
-  font-size: 10px;
-  font-weight: 900;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.button.active .text {
-  font-weight: 900;
-}
-
-@supports not (
-  (-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))
-) {
-  .row {
-    background: rgba(248, 248, 252, 0.96);
-  }
-}
-
-@media (max-width: 420px) {
-  .row {
-    gap: 3px;
-  }
-
+@media (max-width: 370px) {
   .button {
-    height: 52px;
-    padding: 4px 2px;
     flex-direction: column;
-    gap: 2px;
-  }
-
-  .icon {
-    width: 17px;
-    height: 17px;
-  }
-
-  .text {
-    max-width: 100%;
-    justify-content: center;
-    gap: 2px;
-    font-size: 10px;
-    line-height: 1;
-  }
-
-  .count {
-    font-size: 9px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .button {
-    transition: none;
   }
 }

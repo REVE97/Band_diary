@@ -7,13 +7,11 @@ import PictureDetailModal from '@/pages/home/ui/PictureDetailModal'
 import ProfileEditModal from '@/pages/home/ui/ProfileEditModal'
 import VideoDetailModal from '@/pages/home/ui/VideoDetailModal'
 import YoutubeDetailModal from '@/pages/home/ui/YoutubeDetailModal'
-import addIcon from '@/shared/assets/images/add.svg'
 import profile from '@/shared/assets/images/default_profile.svg'
 import discordIcon from '@/shared/assets/images/discord.svg'
 import editIcon from '@/shared/assets/images/edit.svg'
 import instagramIcon from '@/shared/assets/images/instagram.svg'
 import usersIcon from '@/shared/assets/images/users.svg'
-import floatingAddButtonStyles from '@/shared/ui/FloatingAddButton.module.css'
 import PlaceResultModal from '@/shared/ui/PlaceResultModal'
 import { useHomePage } from '../model/useHomePage'
 
@@ -106,9 +104,9 @@ function HomePage() {
         {/* 프로필 상세 정보 */}
         <div className={styles.profileSummary}>
           <div className={styles.profileMetadata}>
-            <h2>
+            <h1>
               {profileInfo[0]?.bandName || '밴드를 설정해주세요'}
-            </h2>
+            </h1>
 
             <div className={styles.memberInfo} ref={membersTooltipRef}>
               <button
@@ -122,15 +120,15 @@ function HomePage() {
                 }
               >
                 <img src={usersIcon} alt="" aria-hidden="true" />
+                <span>멤버 {members.length}명</span>
               </button>
-
-              <span>{members.length}명</span>
 
               {isMembersTooltipOpen && (
                 <div
                   id="profile-members-tooltip"
                   className={styles.membersTooltip}
-                  role="tooltip"
+                  role="group"
+                  aria-label="밴드 멤버"
                 >
                   <strong>밴드 멤버</strong>
 
@@ -160,7 +158,7 @@ function HomePage() {
               rel="noopener noreferrer"
               aria-label="Instagram으로 이동"
             >
-              <img src={instagramIcon} alt="Instagram" />
+              <img src={instagramIcon} alt="" /> Instagram
             </a>
 
             <a
@@ -169,34 +167,30 @@ function HomePage() {
               rel="noopener noreferrer"
               aria-label="Discord로 이동"
             >
-              <img src={discordIcon} alt="Discord" />
+              <img src={discordIcon} alt="" /> Discord
             </a>
           </section>
         </div>
       </section>
 
+      <div className={styles.archiveHead}>
+        <h2>RECORD</h2>
+        <button type="button" className={styles.addRecord} onClick={handleOpenContentModal}>
+          <span aria-hidden="true">+</span> 기록 추가
+        </button>
+      </div>
       <ContentFilterTabs
         activeFilter={activeContentFilter}
         counts={contentCounts}
         onChange={handleContentFilterChange}
       />
 
-      <button
-        type="button"
-        className={`${styles.contentAddButton} ${floatingAddButtonStyles.button}`}
-        data-floating-add-button
-        onClick={handleOpenContentModal}
-        aria-label="사진, 비디오, 오디오 또는 유튜브 추가"
-      >
-        <img src={addIcon} alt="" aria-hidden="true" />
-      </button>
-
       {/* 콘텐츠 목록 */}
       <section
-        className={styles.contentListSection}
+        aria-label="밴드 기록 목록"
         ref={contentListSectionRef}
       >
-        <div className={styles.homeCardGrid}>
+        <div className={styles.records}>
           {paginatedContent.map((item) => (
             <ContentCard
               key={item.id}

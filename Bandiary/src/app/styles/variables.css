@@ -8,12 +8,14 @@
 
   /* 브랜드 */
   --color-primary: #6b4eff;
+  --color-primary-strong: #5036a9;
   --color-primary-soft: #f1efff;
   --color-primary-border: #dcd5ff;
   --color-on-accent: #ffffff;
 
   /* 상태 */
   --color-danger: #e5484d;
+  --color-danger-text: #a5343c;
   --color-danger-soft: #fff1f2;
   --color-success: #2f8f46;
   --color-success-soft: #edf7f0;

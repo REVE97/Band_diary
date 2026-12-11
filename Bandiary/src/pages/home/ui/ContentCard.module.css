@@ -1,168 +1,82 @@
-.card {
-  position: relative;
-  width: 100%;
+.record {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.openRecord {
   min-height: 88px;
-  padding: 10px 40px 10px 10px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface);
-  text-align: left;
-  box-shadow: var(--shadow-card);
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.card.active {
-  border-color: var(--color-primary-border);
-  background: var(--color-surface-subtle);
-  box-shadow: var(--shadow-selected);
-}
-
-.card:active {
-  transform: scale(0.985);
-}
-
-.preview {
-  flex: 0 0 auto;
-  width: 66px;
-  height: 66px;
-}
-
-.placeholder {
   width: 100%;
-  height: 100%;
-  min-height: 58px;
-  padding: 8px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-primary);
-}
-
-.picture .placeholder {
-  background: var(--color-success);
-}
-
-.video .placeholder {
-  background: var(--color-primary);
-}
-
-.audio .placeholder {
-  background: var(--color-danger);
-}
-
-.youtube .placeholder {
-  background: #ff0033;
-}
-
-.previewIcon {
-  width: 25px;
-  height: 25px;
-  display: block;
-  flex: 0 0 auto;
-  object-fit: contain;
-}
-
-.info {
-  flex: 1;
   min-width: 0;
-}
-
-.top {
-  margin-bottom: 4px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-.title {
-  margin: 0;
-  color: var(--color-primary);
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.picture .title {
-  color: var(--color-success);
-}
-
-.audio .title {
-  color: var(--color-danger);
-}
-
-.youtube .title {
-  color: #d9002f;
-}
-
-.info > strong {
-  display: block;
-  overflow: hidden;
+  gap: 16px;
+  background: var(--color-transparent);
+  padding: 12px 0;
+  text-align: left;
   color: var(--color-text-primary);
-  font-size: 14px;
-  font-weight: 900;
-  line-height: 1.4;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-.info > span {
-  display: block;
-  margin-top: 5px;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 700;
+.fileIcon {
+  width: 40px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+  flex: none;
 }
 
-.arrow {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  width: 8px;
-  height: 22px;
-  background: var(--color-text-subtle);
-  mask: url('../../assets/images/chevron-right.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/chevron-right.svg') center / contain no-repeat;
-  transform: translateY(-50%);
+.fileIcon img {
+  width: 20px;
+  height: 20px;
 }
 
-.deleteButton {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 3;
-  width: 38px;
-  height: 24px;
-  padding: 0;
-  border-radius: 8px;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1;
+.recordText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 
-.card:has(.deleteButton) {
-  padding-right: 54px;
+.meta,.recordText time {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
 }
 
-.card:has(.deleteButton) .arrow {
-  display: none;
+.recordText time {
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 360px) {
-  .preview {
-    width: 60px;
-    height: 60px;
-  }
+.recordText strong {
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.chevron {
+  font: 20px/1 sans-serif;
+  color: var(--color-text-secondary);
+}
+
+.remove {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.openRecord:hover {
+  background: var(--color-surface-subtle);
+}
+
+.openRecord[data-selected] {
+  background: var(--color-surface-subtle);
+}
+
+.remove {
+  border-radius: 6px;
+  color: var(--color-danger-text);
+  background: var(--color-transparent);
 }
