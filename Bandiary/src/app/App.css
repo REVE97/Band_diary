@@ -1,2 +1,21 @@
 @import './styles/variables.css';
 @import './styles/globals.css';
+
+::view-transition-group(bandiary-logo) {
+  z-index: 1;
+  animation-duration: 600ms;
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+::view-transition-old(bandiary-shell) {
+  animation: login-fade-out 110ms ease-out both;
+}
+
+::view-transition-new(bandiary-shell) {
+  animation: login-fade-out 490ms 110ms ease-in reverse both;
+}
+
+@keyframes login-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

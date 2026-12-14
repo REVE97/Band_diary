@@ -19,6 +19,8 @@ function HomePage() {
   const {
     selectedContent,
     profileInfo,
+    isProfileLoading,
+    isContentLoading,
     profileForm,
     isMembersTooltipOpen,
     setIsMembersTooltipOpen,
@@ -74,7 +76,7 @@ function HomePage() {
   return (
     <div className={styles.page}>
       {/* 프로필 정보 */}
-      <section className={styles.userGreeting}>
+      <section className={styles.userGreeting} aria-busy={isProfileLoading}>
 
         {/* 프로필 이미지 */}
         <div className={styles.profileAvatarWrap}>
@@ -188,6 +190,7 @@ function HomePage() {
       {/* 콘텐츠 목록 */}
       <section
         aria-label="밴드 기록 목록"
+        aria-busy={isContentLoading}
         ref={contentListSectionRef}
       >
         <div className={styles.records}>
@@ -203,7 +206,7 @@ function HomePage() {
           ))}
         </div>
 
-        {filteredContent.length === 0 && (
+        {!isContentLoading && filteredContent.length === 0 && (
           <div className={styles.contentEmptyBox}>
             {activeContentFilter === '전체'
               ? '등록된 콘텐츠가 없습니다.'

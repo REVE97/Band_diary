@@ -28,6 +28,7 @@
 }
 
 .loginLogo {
+  view-transition-name: bandiary-logo;
   display: block;
   width: 160px;
   height: 80px;

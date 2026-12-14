@@ -29,6 +29,7 @@ export function useHomePage() {
 
   // 프로필 데이터 상태값
   const [profileInfo, setProfileInfo] = useState<UserRow[]>([])
+  const [isProfileLoading, setIsProfileLoading] = useState(true)
   const [profileForm, setProfileForm] = useState(initialProfileForm)
   const [isMembersTooltipOpen, setIsMembersTooltipOpen] = useState(false)
   const membersTooltipRef = useRef<HTMLDivElement | null>(null)
@@ -38,6 +39,7 @@ export function useHomePage() {
 
   // 콘텐츠 데이터 상태값
   const [content, setContent] = useState<Content[]>([])
+  const [isContentLoading, setIsContentLoading] = useState(true)
 
   // 콘텐츠 필터 상태값
   const [activeContentFilter, setActiveContentFilter] = useState('전체')
@@ -156,7 +158,8 @@ export function useHomePage() {
   useEffect(() => {
     // 초기 화면 진입 시 프로필과 콘텐츠 데이터를 함께 조회합니다.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void Promise.all([getUsers(), getContent()])
+    void getUsers().finally(() => setIsProfileLoading(false))
+    void getContent().finally(() => setIsContentLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -1415,6 +1418,8 @@ export function useHomePage() {
   return {
     selectedContent,
     profileInfo,
+    isProfileLoading,
+    isContentLoading,
     profileForm,
     isMembersTooltipOpen,
     setIsMembersTooltipOpen,

@@ -17,6 +17,14 @@
   flex: none;
 }
 
+.userGreeting[aria-busy="true"] {
+  min-height: 162px;
+}
+
+.userGreeting[aria-busy="true"] > * {
+  display: none;
+}
+
 .profileAvatar img {
   display: block;
   width: 88px;

@@ -1,7 +1,7 @@
 import { fetchLoginUsers } from '@/entities/session'
 import type { UserRow } from '@/shared/api/database.types'
 import { errorDetails } from '@/shared/lib/error'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 const LOGIN_SPLASH_SESSION_KEY = 'bandiaryLoginSplashShown'
@@ -20,19 +20,25 @@ const LOGIN_ERRORS: Record<string, string> = {
   mismatch: '아이디 또는 비밀번호가 일치하지 않습니다.',
 }
 
-const shouldShowLoginSplash = () => {
-  const prefersReducedMotion = window.matchMedia(
-    '(prefers-reduced-motion: reduce)'
-  ).matches
+const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const shouldShowLoginSplash = () => {
   return (
-    !prefersReducedMotion &&
+    !prefersReducedMotion() &&
     sessionStorage.getItem(LOGIN_SPLASH_SESSION_KEY) !== 'true'
   )
 }
 export function useLoginPage() {
 
   const navigate = useNavigate()
+  const finishNavigation = useRef<(() => void) | null>(null)
+
+  // BrowserRouter가 로그인 화면을 교체한 뒤에 홈 화면을 캡처합니다.
+  useLayoutEffect(() => () => {
+    finishNavigation.current?.()
+    finishNavigation.current = null
+  }, [])
 
   const userIdInputRef = useRef<HTMLInputElement | null>(null)
   const passwordInputRef = useRef<HTMLInputElement | null>(null)
@@ -144,7 +150,7 @@ export function useLoginPage() {
 
   const handleLogin = (event: React.FormEvent) => {
     event.preventDefault()
-    if (isUsersLoading) return
+    if (isUsersLoading || finishNavigation.current) return
 
     if (loadError) {
       setLoadError('')
@@ -188,7 +194,18 @@ export function useLoginPage() {
       })
     )
 
-    navigate('/home')
+    if (!document.startViewTransition || prefersReducedMotion()) {
+      navigate('/home')
+      return
+    }
+
+    const committed = new Promise<void>((resolve) => {
+      finishNavigation.current = resolve
+    })
+    document.startViewTransition(() => {
+      if (finishNavigation.current) navigate('/home')
+      return committed
+    })
   }
 
   const handleSignupContact = () => {

@@ -141,6 +141,10 @@
   object-fit: cover;
 }
 
+.homeHeader .logo img {
+  view-transition-name: bandiary-logo;
+}
+
 .homeHeader .logoutButton {
   width: 44px;
   height: 44px;
