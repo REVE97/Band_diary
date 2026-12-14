@@ -1,10 +1,7 @@
 .loginPage {
-  --login-field: light-dark(#ffffff, #222126);
-  --login-input-border: light-dark(#85838e, #8b8799);
-  --login-button: light-dark(#6b4eff, #a797ff);
-  --login-on-button: light-dark(#ffffff, #211442);
-  --login-button-hover: light-dark(#5c40ec, #c1b5ff);
-  --login-error: light-dark(#b52d38, #ff9da6);
+  --login-input-border: #85838e;
+  --login-button-hover: #5c40ec;
+  --login-error: #b52d38;
   width: 100%;
   min-height: 100%;
   display: grid;
@@ -79,7 +76,7 @@
   padding: 0 56px 0 16px;
   border: 1px solid var(--login-input-border);
   border-radius: 8px;
-  background: var(--login-field);
+  background: var(--color-surface);
   color: var(--color-text-primary);
   /* Prevent automatic zoom on iOS input focus. */
   font-size: 16px;
@@ -135,8 +132,8 @@
   width: 100%;
   height: 52px;
   border-radius: 8px;
-  background: var(--login-button);
-  color: var(--login-on-button);
+  background: var(--color-primary);
+  color: var(--color-on-accent);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
@@ -145,7 +142,7 @@
 
 .primaryButton:disabled {
   cursor: not-allowed;
-  background: light-dark(#e9e5fc, #383243);
+  background: #e9e5fc;
   color: var(--color-text-secondary);
 }
 
@@ -282,13 +279,6 @@
     height: calc(100vh - 48px);
     height: calc(100dvh - 48px);
     border-radius: 20px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .loginLogo,
-  .loginSplashWelcome {
-    filter: invert(1);
   }
 }
 

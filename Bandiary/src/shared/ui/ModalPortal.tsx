@@ -1,5 +1,6 @@
 type Props = {
   children: React.ReactNode
+  placement?: 'center' | 'bottom'
   initialFocusRef?: React.RefObject<HTMLElement | null>
   onBackdropClick?: React.MouseEventHandler<HTMLDivElement>
   onBackdropMouseDown?: React.MouseEventHandler<HTMLDivElement>
@@ -105,6 +106,7 @@ const unlockBackground = () => {
 
 function ModalPortal({
   children,
+  placement,
   initialFocusRef,
   onBackdropClick,
   onBackdropMouseDown,
@@ -198,6 +200,7 @@ function ModalPortal({
       style={{ zIndex: 1000 + normalizedDepth * 10 }}
       role="presentation"
       data-modal-layer
+      data-placement={placement}
       aria-hidden={!isTopModal || undefined}
       inert={!isTopModal}
       onClick={handleBackdropClick}

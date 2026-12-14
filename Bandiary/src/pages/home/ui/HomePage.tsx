@@ -31,7 +31,7 @@ function HomePage() {
     isContentModalOpen,
     contentType,
     contentForm,
-    contentFileName,
+    contentFile,
     contentAudioFiles,
     contentPreview,
     isContentUploading,
@@ -276,7 +276,7 @@ function HomePage() {
         <ContentAddModal
           contentType={contentType}
           contentForm={contentForm}
-          contentFileName={contentFileName}
+          contentFile={contentFile}
           contentAudioFiles={contentAudioFiles}
           contentPreview={contentPreview}
           errorMessage={errorMessage}

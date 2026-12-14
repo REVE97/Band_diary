@@ -19,6 +19,11 @@
   isolation: isolate;
 }
 
+.overlay[data-placement="bottom"] {
+  padding: 0;
+  align-items: flex-end;
+}
+
 .nested {
   background: var(--color-modal-backdrop-nested);
   backdrop-filter: blur(1px);

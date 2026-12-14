@@ -3,6 +3,7 @@ export type Content = ContentRow & { audioFiles: AudioRow[]; pictureFiles: Media
 export type AudioDraft = {
   id: string
   file: File
+  isSourceVideo: boolean
   title: string
   originalFileName: string
 }

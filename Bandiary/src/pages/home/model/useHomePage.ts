@@ -51,7 +51,6 @@ export function useHomePage() {
   const [contentType, setContentType] = useState('사진')
   const [contentForm, setContentForm] = useState(initialContentForm)
   const [contentFile, setContentFile] = useState<File | null>(null)
-  const [contentFileName, setContentFileName] = useState('선택된 파일 없음')
   const [contentAudioFiles, setContentAudioFiles] = useState<AudioDraft[]>([])
   const [contentPreview, setContentPreview] = useState('')
   const [isContentUploading, setIsContentUploading] = useState(false)
@@ -675,7 +674,6 @@ export function useHomePage() {
     setContentType('사진')
     setContentForm(initialContentForm)
     setContentFile(null)
-    setContentFileName('선택된 파일 없음')
     setContentAudioFiles([])
     setConvertMessage('')
 
@@ -695,7 +693,6 @@ export function useHomePage() {
     setContentType('사진')
     setContentForm(initialContentForm)
     setContentFile(null)
-    setContentFileName('선택된 파일 없음')
     setContentAudioFiles([])
     setConvertMessage('')
 
@@ -714,7 +711,6 @@ export function useHomePage() {
       youtubeUrl: '',
     }))
     setContentFile(null)
-    setContentFileName('선택된 파일 없음')
     setContentAudioFiles([])
     setConvertMessage('')
 
@@ -791,20 +787,14 @@ export function useHomePage() {
         nextAudioFiles.push({
           id: createSafeId(),
           file,
+          isSourceVideo: isSelectedFileVideo,
           title: file.name?.replace(/\.[^/.]+$/, '') || '오디오',
           originalFileName: file.name || '오디오 파일',
         })
       }
 
-      const updatedAudioFiles = [...contentAudioFiles, ...nextAudioFiles]
-
-      setContentAudioFiles(updatedAudioFiles)
+      setContentAudioFiles([...contentAudioFiles, ...nextAudioFiles])
       setContentFile(null)
-      setContentFileName(
-        updatedAudioFiles.length > 0
-          ? `${updatedAudioFiles.length}개 파일 선택됨`
-          : '선택된 파일 없음'
-      )
       setContentPreview('')
       setConvertMessage('')
       setErrorMessage(
@@ -847,7 +837,6 @@ export function useHomePage() {
     }
 
     setContentFile(file)
-    setContentFileName(file.name || '선택한 파일')
     setConvertMessage('')
 
     if (contentPreview) {
@@ -884,11 +873,6 @@ export function useHomePage() {
     )
 
     setContentAudioFiles(nextAudioFiles)
-    setContentFileName(
-      nextAudioFiles.length > 0
-        ? `${nextAudioFiles.length}개 파일 선택됨`
-        : '선택된 파일 없음'
-    )
 
     setErrorMessage('')
   }
@@ -1016,11 +1000,10 @@ export function useHomePage() {
         for (let index = 0;index < contentAudioFiles.length;index += 1) {
           const audioFile = contentAudioFiles[index]
           const progressText = `${index + 1}/${contentAudioFiles.length}`
-          const isAudioSourceVideo = isVideoFile(audioFile.file)
 
           let uploadFile = audioFile.file
 
-          if (isAudioSourceVideo) {
+          if (audioFile.isSourceVideo) {
             setConvertMessage(
               `${progressText} 영상에서 오디오를 추출하는 중입니다.`
             )
@@ -1431,7 +1414,7 @@ export function useHomePage() {
     isContentModalOpen,
     contentType,
     contentForm,
-    contentFileName,
+    contentFile,
     contentAudioFiles,
     contentPreview,
     isContentUploading,
