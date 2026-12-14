@@ -15,7 +15,7 @@ function MobileLayout({ children }: Props) {
   return (
     <div className={styles.appRoot}>
       <div className={`${styles.mobileShell} ${isLoginPage ? styles.loginShell : ''}`} data-mobile-shell>
-        {!isLoginPage && <Header isHome={location.pathname === '/home'} />}
+        {!isLoginPage && <Header />}
 
         <main
           className={`${styles.pageContent} ${isLoginPage ? styles.loginOnly : ''}`}

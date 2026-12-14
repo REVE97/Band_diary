@@ -3,7 +3,7 @@
   top: 0;
   z-index: 20;
   height: 64px;
-  padding: 16px 20px 10px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -18,96 +18,42 @@
 .logo {
   display: flex;
   align-items: center;
-  width: 56px;
-  height: 40px;
+  width: 84px;
+  height: 44px;
 }
 
 .logo img {
   display: block;
   width: 100%;
-  height: auto;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
+  view-transition-name: bandiary-logo;
   -webkit-user-drag: none;
 }
 
 .logoutButton {
-  position: relative;
-  isolation: isolate;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.82);
+  border: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(
-      circle at 30% 12%,
-      rgba(255, 255, 255, 0.86),
-      transparent 42%
-    ),
-    radial-gradient(
-      circle at 76% 92%,
-      rgba(229, 72, 77, 0.16),
-      transparent 52%
-    ),
-    rgba(255, 247, 248, 0.52);
-  color: var(--color-danger);
-  box-shadow:
-    0 6px 16px rgba(98, 35, 39, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(229, 72, 77, 0.12);
-  backdrop-filter: blur(14px) saturate(175%);
-  -webkit-backdrop-filter: blur(14px) saturate(175%);
-  transition:
-    transform 140ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.logoutButton::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 6px;
-  width: 18px;
-  height: 9px;
-  z-index: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.62);
-  filter: blur(3px);
-  transform: rotate(-18deg);
-  pointer-events: none;
-}
-
-.logoutButton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-  pointer-events: none;
+  background: var(--color-transparent);
+  transition: transform 140ms ease;
 }
 
 .logoutButton img {
-  position: relative;
-  z-index: 1;
   display: block;
   width: 20px;
   height: 20px;
-  filter: drop-shadow(0 2px 3px rgba(154, 34, 40, 0.18));
+  filter: grayscale(1) brightness(0.55);
   -webkit-user-drag: none;
 }
 
 .logoutButton:active {
   transform: scale(0.94);
-  box-shadow:
-    0 3px 9px rgba(98, 35, 39, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(229, 72, 77, 0.14);
 }
 
 .logoutButton:focus-visible {
@@ -115,50 +61,8 @@
   outline-offset: 2px;
 }
 
-@supports not (
-  (-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))
-) {
-  .logoutButton {
-    background: rgba(255, 247, 248, 0.96);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .logoutButton {
     transition: none;
   }
-}
-
-.homeHeader {
-  padding: 0 20px;
-}
-
-.homeHeader .logo,
-.homeHeader .logo img {
-  width: 84px;
-  height: 44px;
-  object-fit: cover;
-}
-
-.homeHeader .logo img {
-  view-transition-name: bandiary-logo;
-}
-
-.homeHeader .logoutButton {
-  width: 44px;
-  height: 44px;
-  background: var(--color-transparent);
-  border: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
-.homeHeader .logoutButton::before,
-.homeHeader .logoutButton::after {
-  display: none;
-}
-
-.homeHeader .logoutButton img {
-  filter: grayscale(1) brightness(.55);
 }
