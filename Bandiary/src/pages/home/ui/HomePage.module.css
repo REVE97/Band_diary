@@ -176,12 +176,21 @@
   align-items: center;
   gap: 4px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 12px;
   border-radius: 8px;
   background: var(--color-primary);
   color: var(--color-on-accent);
   font-size: 14px;
   font-weight: 500;
+}
+
+.addRecord::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url('@/shared/assets/images/close.svg') center / contain no-repeat;
+  transform: rotate(45deg);
 }
 
 .records {

@@ -22,14 +22,10 @@
   min-height: 44px;
   padding-inline: 12px;
   border-radius: 10px;
-  background: var(--color-text-primary);
+  background: var(--color-primary);
   color: var(--color-on-accent);
   font-size: 14px;
   font-weight: 500;
-}
-
-.add:hover {
-  background: var(--color-text-secondary);
 }
 
 .add:focus-visible {

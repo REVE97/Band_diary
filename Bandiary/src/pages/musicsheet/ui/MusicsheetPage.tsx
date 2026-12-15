@@ -2,12 +2,7 @@ import { saveMusicsheetDraft } from '@/pages/musicsheet/model/draft'
 import MusicsheetAddModal from '@/pages/musicsheet/ui/MusicsheetAddModal'
 import MusicsheetFilterTabs from '@/pages/musicsheet/ui/MusicsheetFilterTabs'
 import styles from '@/pages/musicsheet/ui/MusicsheetPage.module.css'
-import addIcon from '@/shared/assets/images/add.svg'
-import downloadIcon from '@/shared/assets/images/download.svg'
-import filterIcon from '@/shared/assets/images/filter.svg'
-import searchIcon from '@/shared/assets/images/search.svg'
-import floatingAddButtonStyles from '@/shared/ui/FloatingAddButton.module.css'
-import PdfPreview from '@/shared/ui/PdfPreview'
+import PdfPreview, { PdfThumbnail } from '@/shared/ui/PdfPreview'
 import PlaceResultModal from '@/shared/ui/PlaceResultModal'
 import { useMusicsheetPage } from '../model/useMusicsheetPage'
 
@@ -15,9 +10,8 @@ function MusicsheetPage() {
   const {
     previewSectionRef,
     searchInputRef,
-    searchToggleRef,
-    isSearchOpen,
-    isFilterOpen,
+    selectedRowRef,
+    isLoading,
     selectedPdf,
     searchKeyword,
     setSearchKeyword,
@@ -35,9 +29,7 @@ function MusicsheetPage() {
     sessionCounts,
     filteredMusicsheetList,
     handlePdfClick,
-    handleToggleSearch,
-    handleCloseSearch,
-    handleToggleFilter,
+    handleReturnToList,
     handleMusicsheetFilterChange,
     handleOpenMusicsheetModal,
     handleCloseMusicsheetModal,
@@ -49,184 +41,158 @@ function MusicsheetPage() {
     handleOpenMusicsheetDeleteModal,
     handleCloseMusicsheetDeleteModal,
     handleDeleteMusicsheet,
-    getSessionClassName,
-    getSessionPdfIcon,
   } = useMusicsheetPage()
+
+  const clearSearch = () => {
+    setSearchKeyword('')
+    searchInputRef.current?.focus()
+  }
+
+  const hasSearch = Boolean(searchKeyword.trim())
+  const hasFilter = activeSessionFilter !== '전체'
 
   return (
     <div className={styles.page}>
-      <section className={styles.libraryControls} aria-label="악보 검색과 필터">
-        {isSearchOpen ? (
-          <div className={styles.searchField}>
-            <button
-              type="button"
-              className={styles.searchCollapseButton}
-              onClick={handleCloseSearch}
-              aria-label="악보 검색 닫기"
-            >
-              <img src={searchIcon} alt="" aria-hidden="true" />
+      <div className={styles.heading}>
+        <h1>
+          MUSICSHEET
+          <span aria-live="polite" aria-atomic="true">
+            {!isLoading && <>{filteredMusicsheetList.length}<span className={styles.srOnly}>개</span></>}
+          </span>
+        </h1>
+        <button type="button" className={styles.addButton} onClick={handleOpenMusicsheetModal}>
+          <span className={styles.plus} aria-hidden="true" />
+          악보 추가
+        </button>
+      </div>
+
+      <section className={styles.controls} aria-label="악보 검색과 필터">
+        <div className={styles.searchField}>
+          <span className={styles.searchIcon} aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={searchKeyword}
+            placeholder="곡명, 설명, 파일명 검색"
+            aria-label="곡명, 설명, 파일명 검색"
+            onChange={(event) => setSearchKeyword(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                event.currentTarget.blur()
+              }
+            }}
+          />
+          {searchKeyword && (
+            <button type="button" className={styles.iconButton} onClick={clearSearch} aria-label="검색어 지우기">
+              <span className={styles.clearIcon} aria-hidden="true" />
             </button>
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={searchKeyword}
-              placeholder="곡명 또는 설명 검색"
-              aria-label="곡명 또는 설명 검색"
-              onChange={(event) => setSearchKeyword(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') handleCloseSearch()
-              }}
-            />
-            <button
-              type="button"
-              className={styles.searchCloseButton}
-              onClick={handleCloseSearch}
-            >
-              닫기
-            </button>
-          </div>
-        ) : (
-          <div className={styles.compactControls}>
-            <button
-              ref={searchToggleRef}
-              type="button"
-              className={`${styles.controlIconButton} ${searchKeyword.trim() ? styles.controlIconButtonActive : ''
-                }`}
-              onClick={handleToggleSearch}
-              aria-label={searchKeyword.trim()
-                ? `악보 검색 열기, 현재 검색어 ${searchKeyword}`
-                : '악보 검색 열기'}
-              aria-expanded={false}
-            >
-              <img src={searchIcon} alt="" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.activeFilterButton}
-              onClick={handleToggleFilter}
-              aria-expanded={isFilterOpen}
-              aria-controls="musicsheet-filter-popover"
-            >
-              <span>{activeSessionFilter}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.controlIconButton} ${isFilterOpen ? styles.filterButtonActive : ''
-                }`}
-              onClick={handleToggleFilter}
-              aria-label="악보 세션 필터"
-              aria-expanded={isFilterOpen}
-              aria-controls="musicsheet-filter-popover"
-            >
-              <img src={filterIcon} className={styles.filterIcon} alt="" aria-hidden="true" />
-            </button>
-            {isFilterOpen && (
-              <MusicsheetFilterTabs
-                id="musicsheet-filter-popover"
-                activeFilter={activeSessionFilter}
-                counts={sessionCounts}
-                onChange={handleMusicsheetFilterChange}
-              />
+          )}
+        </div>
+        <MusicsheetFilterTabs
+          activeFilter={activeSessionFilter}
+          counts={sessionCounts}
+          onChange={handleMusicsheetFilterChange}
+        />
+      </section>
+
+      <section className={isAdmin ? styles.admin : undefined} aria-label="악보 목록">
+        {filteredMusicsheetList.map((pdf) => {
+          const selected = selectedPdf?.id === pdf.id
+          const label = `${pdf.title} ${pdf.session}`
+
+          return (
+            <article key={pdf.id} className={styles.row} data-selected={selected}>
+              <button
+                type="button"
+                ref={selected ? selectedRowRef : undefined}
+                className={styles.open}
+                onClick={() => handlePdfClick(pdf)}
+                aria-label={`${label} 악보 미리보기, ${pdf.description}`}
+                aria-current={selected || undefined}
+                title="악보 미리보기"
+              >
+                <PdfThumbnail key={pdf.pdfUrl} url={pdf.pdfUrl} />
+                <span className={styles.info}>
+                  <span className={styles.session}>
+                    {pdf.session}
+                    {selected && <span>미리보기 중</span>}
+                  </span>
+                  <strong>{pdf.title}</strong>
+                  <span className={styles.description}>{pdf.description}</span>
+                </span>
+              </button>
+              {pdf.pdfUrl && (
+                <a
+                  href={pdf.pdfUrl}
+                  download={pdf.fileName}
+                  className={styles.iconButton}
+                  aria-label={`${label} 다운로드`}
+                  title="다운로드"
+                >
+                  <span className={styles.downloadIcon} aria-hidden="true" />
+                </a>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  onClick={(event) => handleOpenMusicsheetDeleteModal(event, pdf)}
+                  aria-label={`${label} 삭제`}
+                  title="삭제"
+                >
+                  <span className={styles.deleteIcon} aria-hidden="true" />
+                </button>
+              )}
+            </article>
+          )
+        })}
+
+        {isLoading && (
+          <div role="status" className={styles.emptyState}>악보를 불러오는 중…</div>
+        )}
+        {!isLoading && filteredMusicsheetList.length === 0 && (
+          <div className={styles.emptyState}>
+            <strong>
+              {hasSearch ? '검색 결과가 없어요' : hasFilter
+                ? `${activeSessionFilter} 악보가 없어요`
+                : '아직 등록한 악보가 없어요'}
+            </strong>
+            {hasSearch ? '검색어나 세션을 바꿔 보세요' : '상단의 악보 추가에서 PDF를 등록하세요'}
+            {(hasSearch || hasFilter) && (
+              <button type="button" onClick={() => {
+                clearSearch()
+                handleMusicsheetFilterChange('전체')
+              }}>
+                검색 조건 지우기
+              </button>
             )}
           </div>
         )}
       </section>
 
-      <button
-        type="button"
-        className={`${styles.contentAddButton} ${floatingAddButtonStyles.button}`}
-        data-floating-add-button
-        onClick={handleOpenMusicsheetModal}
-        aria-label="PDF 악보 추가"
-      >
-        <img src={addIcon} alt="" aria-hidden="true" />
-      </button>
-
-      <section className={styles.librarySection}>
-        <div className={styles.musicsheetList}>
-          {filteredMusicsheetList.map((pdf) => (
-            <article
-              key={pdf.id}
-              className={`${styles.musicsheetCard} ${getSessionClassName(
-                pdf.session
-              )} ${selectedPdf?.id === pdf.id ? styles.active : ''}`}
-            >
-              <div className={styles.cardContent}>
-                <span className={styles.pdfThumbnail} aria-hidden="true">
-                  <img
-                    src={getSessionPdfIcon(pdf.session)}
-                    alt=""
-                    className={styles.pdfIcon}
-                  />
-                  <span className={styles.pdfLabel}>PDF</span>
-                </span>
-
-                <span className={styles.musicsheetInfo}>
-                  <span className={styles.sessionBadge}>{pdf.session}</span>
-                  <strong>{pdf.title}</strong>
-                  <span className={styles.description}>{pdf.description}</span>
-                </span>
-              </div>
-
-              <div className={styles.cardActions}>
-                <button
-                  type="button"
-                  className={styles.previewButton}
-                  onClick={() => handlePdfClick(pdf)}
-                  aria-label={`${pdf.title} 악보 미리보기`}
-                >
-                  <span className={styles.previewIcon} aria-hidden="true" />
-                  <span>미리보기</span>
-                </button>
-
-                {pdf.pdfUrl && (
-                  <a
-                    href={pdf.pdfUrl}
-                    download={pdf.fileName}
-                    className={styles.downloadButton}
-                    aria-label={`${pdf.title} 다운로드`}
-                  >
-                    <img src={downloadIcon} alt="" aria-hidden="true" />
-                    <span>다운로드</span>
-                  </a>
-                )}
-
-                {isAdmin && (
-                  <button
-                    type="button"
-                    className={styles.deleteButton}
-                    onClick={(event) =>
-                      handleOpenMusicsheetDeleteModal(event, pdf)
-                    }
-                    aria-label={`${pdf.title} 삭제`}
-                  >
-                    <span className={styles.deleteIcon} aria-hidden="true" />
-                    <span>삭제</span>
-                  </button>
-                )}
-              </div>
-            </article>
-          ))}
-
-          {filteredMusicsheetList.length === 0 && (
-            <div className={styles.emptyState}>
-              {searchKeyword.trim()
-                ? '검색 조건에 맞는 PDF 악보가 없습니다.'
-                : activeSessionFilter === '전체'
-                  ? '등록된 PDF 악보가 없습니다.'
-                  : `${activeSessionFilter} 세션의 PDF 악보가 없습니다.`}
-            </div>
-          )}
-        </div>
-      </section>
-
       {selectedPdf && (
         <section
           ref={previewSectionRef}
-          className={styles.previewSection}
+          className={styles.preview}
+          tabIndex={-1}
           aria-label="선택한 악보 미리보기"
         >
-          <PdfPreview pdf={selectedPdf} />
+          <div className={styles.previewActions}>
+            <button type="button" onClick={handleReturnToList}>
+              <span className={styles.backIcon} aria-hidden="true" />
+              목록으로
+            </button>
+            {selectedPdf.pdfUrl && (
+              <a href={selectedPdf.pdfUrl} download={selectedPdf.fileName}>
+                <span className={styles.downloadIcon} aria-hidden="true" />
+                다운로드
+              </a>
+            )}
+          </div>
+          <h2>{selectedPdf.title}</h2>
+          <p>{selectedPdf.session} · {selectedPdf.fileName}</p>
+          <PdfPreview key={selectedPdf.pdfUrl} url={selectedPdf.pdfUrl} />
         </section>
       )}
 

@@ -178,7 +178,7 @@ function HomePage() {
       <div className={styles.archiveHead}>
         <h2>RECORD</h2>
         <button type="button" className={styles.addRecord} onClick={handleOpenContentModal}>
-          <span aria-hidden="true">+</span> 기록 추가
+          기록 추가
         </button>
       </div>
       <ContentFilterTabs

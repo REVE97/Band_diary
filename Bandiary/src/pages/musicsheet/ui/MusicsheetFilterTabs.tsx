@@ -1,59 +1,81 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import styles from './MusicsheetFilterTabs.module.css'
+
 type Props = {
-  id?: string
   activeFilter: string
   counts: Record<string, number>
   onChange: (value: string) => void
 }
-import styles from '@/pages/musicsheet/ui/MusicsheetFilterTabs.module.css'
 
-const musicsheetFilterOptions = [
-  {
-    label: '전체',
-    value: '전체',
-  },
-  {
-    label: 'Vocal',
-    value: 'Vocal',
-  },
-  {
-    label: 'Guitar',
-    value: 'Guitar',
-  },
-  {
-    label: 'Bass',
-    value: 'Bass',
-  },
-  {
-    label: 'Keyboard',
-    value: 'Keyboard',
-  },
-  {
-    label: 'Drum',
-    value: 'Drum',
-  },
-]
+const options = ['전체', 'Vocal', 'Guitar', 'Bass', 'Keyboard', 'Drum']
 
-function MusicsheetFilterTabs({ id, activeFilter, counts, onChange }: Props) {
+function MusicsheetFilterTabs({ activeFilter, counts, onChange }: Props) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) {
+        setOpen(false)
+      }
+    }
+
+    root.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [open])
+
+  const close = () => {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
   return (
-    <div id={id} className={styles.panel}>
-      <div className={styles.grid} role="group" aria-label="세션별 악보 필터">
-        {musicsheetFilterOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            className={
-              activeFilter === option.value
-                ? `${styles.button} ${styles.active}`
-                : styles.button
-            }
-            onClick={() => onChange(option.value)}
-            aria-pressed={activeFilter === option.value}
-          >
-            <span>{option.label}</span>
-            <span className={styles.count}>{counts?.[option.value] ?? 0}</span>
-          </button>
-        ))}
-      </div>
+    <div
+      ref={root}
+      className={styles.filter}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') close()
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.trigger}
+        data-filtered={activeFilter !== '전체'}
+        aria-label={`세션 필터, ${activeFilter}`}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {activeFilter}
+      </button>
+      {open && (
+        <div className={styles.panel} id={id} role="group" aria-label="세션별 악보 필터">
+          {options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={activeFilter === option}
+              onClick={() => {
+                onChange(option)
+                close()
+              }}
+            >
+              {option}
+              <span>{counts[option] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

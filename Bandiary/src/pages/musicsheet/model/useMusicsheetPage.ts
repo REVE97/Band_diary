@@ -1,13 +1,7 @@
 import { getLoginUserId } from '@/entities/session'
 import { clearMusicsheetDraft, readMusicsheetDraft, saveMusicsheetDraft } from '@/pages/musicsheet/model/draft'
-import styles from '@/pages/musicsheet/ui/MusicsheetPage.module.css'
 import type { MusicsheetRow } from '@/shared/api/database.types'
 import supabase from '@/shared/api/supabase'
-import bassPdfIcon from '@/shared/assets/images/PdfIcon-bass.svg'
-import drumPdfIcon from '@/shared/assets/images/PdfIcon-drum.svg'
-import guitarPdfIcon from '@/shared/assets/images/PdfIcon-guitar.svg'
-import keyboardPdfIcon from '@/shared/assets/images/PdfIcon-keyboard.svg'
-import vocalPdfIcon from '@/shared/assets/images/PdfIcon-vocal.svg'
 import { errorDetails } from '@/shared/lib/error'
 import type { ResultModalState } from '@/shared/ui/types'
 import useToast from '@/shared/ui/useToast'
@@ -20,35 +14,17 @@ const initialMusicsheetForm = {
   description: '',
 }
 
-const getSessionClassName = (session: string) => {
-  if (session === 'Vocal') return styles.vocal
-  if (session === 'Guitar') return styles.guitar
-  if (session === 'Bass') return styles.bass
-  if (session === 'Keyboard') return styles.keyboard
-  if (session === 'Drum') return styles.drum
-
-  return styles.defaultSession
+function focusPreview(section: HTMLElement | null) {
+  section?.focus({ preventScroll: true })
+  section?.scrollIntoView({ block: 'start' })
 }
 
-const sessionPdfIcons: Record<string, string> = {
-  Vocal: vocalPdfIcon,
-  Guitar: guitarPdfIcon,
-  Bass: bassPdfIcon,
-  Keyboard: keyboardPdfIcon,
-  Drum: drumPdfIcon,
-}
-
-const getSessionPdfIcon = (session: string) => {
-  return sessionPdfIcons[session] || guitarPdfIcon
-}
 export function useMusicsheetPage() {
-
   const { showToast } = useToast()
-  const previewSectionRef = useRef<HTMLDivElement | null>(null)
-  const searchInputRef = useRef<HTMLInputElement | null>(null)
-  const searchToggleRef = useRef<HTMLButtonElement | null>(null)
-  const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const previewSectionRef = useRef<HTMLElement>(null)
+  const selectedRowRef = useRef<HTMLButtonElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [musicsheetList, setMusicsheetList] = useState<MusicsheetRow[]>([])
   const [selectedPdf, setSelectedPdf] = useState<MusicsheetRow | null>(null)
   const [searchKeyword, setSearchKeyword] = useState('')
@@ -162,56 +138,29 @@ export function useMusicsheetPage() {
   useEffect(() => {
     // Supabase의 초기 악보 목록을 페이지 진입 시 한 번만 조회합니다.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    getMusicsheetList()
+    getMusicsheetList().finally(() => setIsLoading(false))
   }, [getMusicsheetList])
 
   const handlePdfClick = (pdf: MusicsheetRow) => {
     if (selectedPdf?.id === pdf.id) {
-      previewSectionRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      })
-      return
+      focusPreview(previewSectionRef.current)
+    } else {
+      setSelectedPdf(pdf)
     }
-
-    setSelectedPdf(pdf)
   }
 
   useEffect(() => {
-    if (!selectedPdf) return undefined
-
-    const frameId = window.requestAnimationFrame(() => {
-      previewSectionRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      })
-    })
-
-    return () => window.cancelAnimationFrame(frameId)
+    if (selectedPdf) focusPreview(previewSectionRef.current)
   }, [selectedPdf])
 
-  useEffect(() => {
-    if (isSearchOpen) searchInputRef.current?.focus()
-  }, [isSearchOpen])
-
-  const handleToggleSearch = () => {
-    setIsFilterOpen(false)
-    setIsSearchOpen((prev) => !prev)
-  }
-
-  const handleCloseSearch = () => {
-    setIsSearchOpen(false)
-    window.requestAnimationFrame(() => searchToggleRef.current?.focus())
-  }
-
-  const handleToggleFilter = () => {
-    setIsSearchOpen(false)
-    setIsFilterOpen((prev) => !prev)
+  const handleReturnToList = () => {
+    const target = selectedRowRef.current ?? searchInputRef.current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'center' })
   }
 
   const handleMusicsheetFilterChange = (filterValue: string) => {
     setActiveSessionFilter(filterValue)
-    setIsFilterOpen(false)
     setSelectedPdf(null)
   }
 
@@ -505,11 +454,9 @@ export function useMusicsheetPage() {
   return {
     previewSectionRef,
     searchInputRef,
-    searchToggleRef,
-    isSearchOpen,
-    isFilterOpen,
-    musicsheetList,
-    selectedPdf,
+    selectedRowRef,
+    isLoading,
+    selectedPdf: filteredMusicsheetList.find((pdf) => pdf.id === selectedPdf?.id),
     searchKeyword,
     setSearchKeyword,
     activeSessionFilter,
@@ -526,9 +473,7 @@ export function useMusicsheetPage() {
     sessionCounts,
     filteredMusicsheetList,
     handlePdfClick,
-    handleToggleSearch,
-    handleCloseSearch,
-    handleToggleFilter,
+    handleReturnToList,
     handleMusicsheetFilterChange,
     handleOpenMusicsheetModal,
     handleCloseMusicsheetModal,
@@ -540,7 +485,5 @@ export function useMusicsheetPage() {
     handleOpenMusicsheetDeleteModal,
     handleCloseMusicsheetDeleteModal,
     handleDeleteMusicsheet,
-    getSessionClassName,
-    getSessionPdfIcon,
   }
 }
