@@ -1,10 +1,26 @@
+/* 설치형 앱에서 빈 영역을 쓸어도 헤더와 하단 메뉴가 함께 밀리지 않도록 합니다. */
+@media (display-mode: standalone) {
+  :global([data-mobile-shell]):has(.page) {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    margin-inline: auto;
+  }
+}
+
+/* 헤더(64px)와 하단 메뉴(68px + 위아래 8px)를 제외한 본문만 스크롤합니다. */
+:global([data-page-scroll-container]):has(> .page) {
+  height: calc(100% - 64px - 84px - env(safe-area-inset-bottom));
+  padding-bottom: 0;
+}
+
 .page {
   --quiet: #666570;
-  padding: 0 2px env(safe-area-inset-bottom);
+  padding: 0 2px;
 }
 
 .page :is(button, a) {
-  scroll-margin-bottom: calc(88px + env(safe-area-inset-bottom));
+  scroll-margin-bottom: 4px;
 }
 
 .page :is(button, a):focus-visible,
