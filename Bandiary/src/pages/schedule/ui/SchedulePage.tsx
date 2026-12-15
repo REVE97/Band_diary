@@ -1,15 +1,12 @@
-import type { EventContentArg } from '@fullcalendar/core'
-import type { ScheduleRow } from '@/shared/api/database.types'
-import ScheduleAddModal from '@/pages/schedule/ui/ScheduleAddModal'
-import ScheduleDetailModal from '@/pages/schedule/ui/ScheduleDetailModal'
-import styles from '@/pages/schedule/ui/SchedulePage.module.css'
-import addIcon from '@/shared/assets/images/add.svg'
-import floatingAddButtonStyles from '@/shared/ui/FloatingAddButton.module.css'
 import PlaceResultModal from '@/shared/ui/PlaceResultModal'
-import koLocale from '@fullcalendar/core/locales/ko'
-import dayGridPlugin from '@fullcalendar/daygrid'
-import FullCalendar from '@fullcalendar/react'
+import { formatScheduleDate } from '../model/scheduleFormat'
 import { useSchedulePage } from '../model/useSchedulePage'
+import ScheduleAddModal from './ScheduleAddModal'
+import ScheduleCalendar from './ScheduleCalendar'
+import ScheduleDetailModal from './ScheduleDetailModal'
+import ScheduleList from './ScheduleList'
+import ScheduleModal from './ScheduleModal'
+import styles from './SchedulePage.module.css'
 
 function SchedulePage() {
   const {
@@ -21,119 +18,49 @@ function SchedulePage() {
     deleteScheduleTarget,
     resultModal,
     upcomingSchedules,
-    calendarEvents,
+    schedulesByDate,
+    selectedDate,
+    setSelectedDate,
     handleOpenScheduleModal,
     handleCloseScheduleModal,
     handleCloseResultModal,
     handleScheduleInputChange,
     handleAddSchedule,
-    handleEventClick,
     handleCloseDetailModal,
     handleOpenDeleteModal,
     handleCloseDeleteModal,
     handleDeleteSchedule,
-    getScheduleTypeColor,
-    getTimeValue,
-    getScheduleDateParts,
-    getDDayLabel,
   } = useSchedulePage()
 
-  const renderCalendarEvent = (eventInfo: EventContentArg) => {
-    return (
-      <span className={styles.calendarEventContent}>
-        <i
-          style={{
-            backgroundColor: typeof eventInfo.event.extendedProps.eventColor === 'string'
-              ? eventInfo.event.extendedProps.eventColor : undefined,
-          }}
-        />
-        <span>{eventInfo.event.title}</span>
-      </span>
-    )
-  }
-
-  const renderScheduleCard = (schedule: ScheduleRow) => {
-    const dateParts = getScheduleDateParts(schedule.schedule_date)
-    const scheduleColor =
-      schedule.color || getScheduleTypeColor(schedule.type)
-
-    return (
-      <button
-        key={schedule.id}
-        type="button"
-        className={styles.scheduleCard}
-        onClick={() => setSelectedSchedule(schedule)}
-      >
-        <span className={styles.scheduleDateBox}>
-          <small>{dateParts.month}</small>
-          <strong>{dateParts.day}</strong>
-          <span>{dateParts.weekday}</span>
-        </span>
-
-        <span className={styles.scheduleCardContent}>
-          <span className={styles.scheduleTypeRow}>
-            <i style={{ backgroundColor: scheduleColor }} />
-            <span>{schedule.type}</span>
-            <small>{getDDayLabel(schedule.schedule_date)}</small>
-          </span>
-
-          <strong>{schedule.title}</strong>
-
-          <span className={styles.scheduleMeta}>
-            {getTimeValue(schedule.start_time)} ~{' '}
-            {getTimeValue(schedule.end_time)}
-            {schedule.location && ` · ${schedule.location}`}
-          </span>
-        </span>
-
-        <span className={styles.scheduleChevron} aria-hidden="true" />
-      </button>
-    )
-  }
+  const daySchedules = selectedDate && schedulesByDate.get(selectedDate)
 
   return (
     <div className={styles.page}>
-      <button
-        type="button"
-        className={`${styles.contentAddButton} ${floatingAddButtonStyles.button}`}
-        data-floating-add-button
-        onClick={() => handleOpenScheduleModal()}
-        aria-label="일정 추가"
-      >
-        <img src={addIcon} alt="" aria-hidden="true" />
-      </button>
-
-      <section className={styles.upcomingSection} aria-label="다가오는 일정">
-        {upcomingSchedules.length > 0 ? (
-          <div className={styles.scheduleList}>
-            {upcomingSchedules.map(renderScheduleCard)}
-          </div>
+      <section aria-labelledby="upcoming-title">
+        <div className={styles.heading}>
+          <h1 id="upcoming-title">다가오는 일정</h1>
+          <button type="button" className={styles.add} onClick={handleOpenScheduleModal}>
+            일정 추가
+          </button>
+        </div>
+        {upcomingSchedules.length ? (
+          <ScheduleList schedules={upcomingSchedules} onSelect={setSelectedSchedule} />
         ) : (
-          <div className={styles.emptyState}>
-            예정된 일정이 없습니다.
-          </div>
+          <p className={styles.empty}>예정된 일정이 없습니다.</p>
         )}
       </section>
 
-      <section className={styles.scheduleCalendarCard}>
-        <FullCalendar
-          plugins={[dayGridPlugin]}
-          initialView="dayGridMonth"
-          locale={koLocale}
-          events={calendarEvents}
-          eventClick={handleEventClick}
-          eventContent={renderCalendarEvent}
-          headerToolbar={{
-            left: 'prev',
-            center: 'title',
-            right: 'next',
-          }}
-          fixedWeekCount={false}
-          showNonCurrentDates={false}
-          dayMaxEvents={2}
-          height="auto"
-        />
-      </section>
+      <ScheduleCalendar
+        schedulesByDate={schedulesByDate}
+        onSelect={setSelectedSchedule}
+        onSelectDate={setSelectedDate}
+      />
+
+      {selectedDate && daySchedules && (
+        <ScheduleModal title={formatScheduleDate(selectedDate)} onClose={() => setSelectedDate(null)}>
+          <ScheduleList schedules={daySchedules} onSelect={setSelectedSchedule} showStartTime />
+        </ScheduleModal>
+      )}
 
       {isScheduleModalOpen && (
         <ScheduleAddModal

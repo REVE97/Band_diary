@@ -1,327 +1,89 @@
-/* Local styles for SchedulePage.jsx */
+/* 설치형 앱에서는 헤더와 하단 메뉴 사이의 본문만 스크롤합니다. */
+@media (display-mode: standalone) {
+  :global([data-mobile-shell]):has(.page) {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    margin-inline: auto;
+  }
+}
+
+:global([data-page-scroll-container]):has(> .page) {
+  height: calc(100% - 64px - 84px - env(safe-area-inset-bottom));
+  padding: 0 20px;
+  scroll-padding: 4px;
+  scrollbar-width: none;
+}
 
 .page {
-  padding: 10px 0 32px;
+  font-variant-numeric: tabular-nums;
 }
 
-.scheduleCalendarCard {
-  margin-top: 22px;
-  padding: 14px 10px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+.page button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
-.scheduleCalendarCard [class~="fc"] {
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: 12px;
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 0 8px;
 }
 
-.scheduleCalendarCard [class~="fc"] [class~="fc-toolbar"] {
-  margin-bottom: 16px;
+.heading h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.04em;
 }
 
-.scheduleCalendarCard [class~="fc"] [class~="fc-toolbar-title"] {
-  color: var(--color-text-primary);
-  font-size: 17px;
-  font-weight: 900;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-button"] {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
-  color: var(--color-primary);
-  box-shadow: none;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-button"]:focus {
-  box-shadow: none;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-button"]:active {
-  transform: scale(0.96);
-}
-
-.scheduleCalendarCard [class~="fc-theme-standard"] td,
-.scheduleCalendarCard [class~="fc-theme-standard"] th,
-.scheduleCalendarCard [class~="fc-theme-standard"] [class~="fc-scrollgrid"] {
-  border-color: var(--color-divider);
-}
-
-.scheduleCalendarCard [class~="fc-theme-standard"] [class~="fc-scrollgrid"] {
-  overflow: hidden;
-  border-radius: 14px;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-col-header-cell"] {
-  height: 34px;
-  vertical-align: middle;
-  background: var(--color-surface-subtle);
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-col-header-cell-cushion"] {
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-daygrid-day"] {
-  min-height: 68px;
-  background: var(--color-surface);
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-daygrid-day-number"] {
-  padding: 6px;
-  color: var(--color-text-primary);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-day-other"] {
-  background: var(--color-surface-subtle);
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-day-today"] {
-  background: var(--color-primary-soft);
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-day-today"] [class~="fc-daygrid-day-number"] {
-  min-width: 24px;
-  height: 24px;
-  margin: 3px;
-  padding: 0;
-  display: inline-flex;
+.add {
+  display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  flex: none;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
   background: var(--color-primary);
   color: var(--color-on-accent);
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-daygrid-event"] {
-  margin: 1px 3px;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.calendarEventContent {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 3px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: var(--color-surface-subtle);
-}
-
-.calendarEventContent i {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.calendarEventContent span {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text-primary);
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.scheduleCalendarCard [class~="fc"] [class~="fc-daygrid-more-link"] {
-  color: var(--color-primary);
-  font-size: 9px;
-  font-weight: 900;
-}
-
-.upcomingSection {
-  margin-top: 0;
-}
-
-.scheduleList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.scheduleCard {
-  width: 100%;
-  min-height: 90px;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  text-align: left;
-  box-shadow: var(--shadow-card);
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.scheduleCard:active {
-  transform: scale(0.99);
-}
-
-.scheduleDateBox {
-  width: 52px;
-  min-height: 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.scheduleDateBox small,
-.scheduleDateBox span {
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.scheduleDateBox strong {
-  margin: 3px 0;
-  font-size: 21px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.scheduleCardContent {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.scheduleTypeRow {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.scheduleTypeRow i {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.scheduleTypeRow > span {
-  color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.scheduleTypeRow > small {
-  margin-left: auto;
-  color: var(--color-primary);
-  font-size: 10px;
-  font-weight: 900;
-}
-
-.scheduleCardContent > strong {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--color-text-primary);
   font-size: 14px;
-  font-weight: 900;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 500;
 }
 
-.scheduleMeta {
-  max-width: 100%;
-  margin-top: 5px;
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.add::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url('@/shared/assets/images/close.svg') center / contain no-repeat;
+  transform: rotate(45deg);
 }
 
-.scheduleChevron {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 22px;
-  background: var(--color-text-subtle);
-  mask: url('../assets/images/chevron-right.svg') center / contain no-repeat;
-  -webkit-mask: url('../assets/images/chevron-right.svg') center / contain no-repeat;
-}
-
-.emptyState {
-  padding: 28px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.5;
+.empty {
+  margin: 0;
+  padding: 32px 0;
   text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  line-height: 24px;
 }
 
-.contentAddButton {
-  position: fixed;
-  right: max(18px, calc((100vw - 430px) / 2 + 22px));
-  bottom: calc(112px + env(safe-area-inset-bottom));
-  z-index: 90;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-}
-
-.contentAddButton img {
-  width: 24px;
-  height: 24px;
-  display: block;
-}
-
-.scheduleCard:focus-visible,
-.contentAddButton:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-
-@media (max-width: 360px) {
-  .scheduleCalendarCard {
-    padding: 12px 7px 8px;
+@media (max-width: 370px) {
+  :global([data-page-scroll-container]):has(> .page) {
+    /* 320px 화면에서도 각 날짜에 44px을 확보합니다. */
+    padding-inline: clamp(6px, 50vw - 154px, 12px);
   }
 
-  .scheduleCard {
-    grid-template-columns: 48px minmax(0, 1fr) 12px;
-    gap: 9px;
-    padding: 10px;
+  .page > section:first-child {
+    padding-inline: 4px;
   }
 
-  .scheduleDateBox {
-    width: 48px;
+  .heading h1 {
+    font-size: 22px;
   }
 }

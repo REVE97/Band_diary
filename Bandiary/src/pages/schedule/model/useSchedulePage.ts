@@ -1,4 +1,3 @@
-import type { EventClickArg } from '@fullcalendar/core'
 import { getLoginUserId } from '@/entities/session'
 import type { ScheduleRow } from '@/shared/api/database.types'
 import supabase from '@/shared/api/supabase'
@@ -7,28 +6,7 @@ import type { ResultModalState } from '@/shared/ui/types'
 import useToast from '@/shared/ui/useToast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchScheduleList } from '../api/queries'
-
-const getScheduleTypeColor = (type: string) => {
-  if (type === '합주') return '#4dabf7'
-  if (type === '공연') return '#9b5de5'
-  if (type === '개인연습') return '#38b000'
-  if (type === '회의') return '#ff9f1c'
-
-  return '#6b4eff'
-}
-
-const getTimeValue = (value: string) => {
-  if (!value) return ''
-  return String(value).slice(0, 5)
-}
-
-const getLocalDateKey = (date: Date) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
+import { getLocalDateKey, getScheduleTypeColor } from './scheduleFormat'
 
 const createInitialScheduleForm = () => ({
   type: '합주',
@@ -41,59 +19,12 @@ const createInitialScheduleForm = () => ({
   color: '#6b4eff',
 })
 
-const createLocalDate = (dateValue: string) => {
-  if (!dateValue) return null
-
-  const [year, month, day] = String(dateValue).split('-').map(Number)
-
-  if (!year || !month || !day) return null
-
-  return new Date(year, month - 1, day)
-}
-
-const getScheduleDateParts = (dateValue: string) => {
-  const date = createLocalDate(dateValue)
-
-  if (!date) {
-    return {
-      month: '-',
-      day: '-',
-      weekday: '-',
-    }
-  }
-
-  return {
-    month: `${date.getMonth() + 1}월`,
-    day: date.getDate(),
-    weekday: new Intl.DateTimeFormat('ko-KR', {
-      weekday: 'short',
-    }).format(date),
-  }
-}
-
-const getDDayLabel = (dateValue: string) => {
-  const scheduleDate = createLocalDate(dateValue)
-
-  if (!scheduleDate) return ''
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const difference = Math.round(
-    (scheduleDate.getTime() - today.getTime()) / 86400000
-  )
-
-  if (difference === 0) return '오늘'
-  if (difference > 0) return `D-${difference}`
-
-  return `D+${Math.abs(difference)}`
-}
 export function useSchedulePage() {
-
   const { showToast } = useToast()
   const userId = getLoginUserId()
   const isAdmin = userId === 'admin'
   const [scheduleList, setScheduleList] = useState<ScheduleRow[]>([])
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleRow | null>(null)
 
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false)
@@ -147,27 +78,14 @@ export function useSchedulePage() {
       .slice(0, 2)
   }, [scheduleList])
 
-  const calendarEvents = useMemo(() => {
-    return scheduleList.map((schedule) => {
-      const startTime = getTimeValue(schedule.start_time)
-      const endTime = getTimeValue(schedule.end_time)
-      const eventColor =
-        schedule.color || getScheduleTypeColor(schedule.type)
-
-      return {
-        id: String(schedule.id),
-        title: schedule.title,
-        start: `${schedule.schedule_date}T${startTime}`,
-        end: `${schedule.schedule_date}T${endTime}`,
-        backgroundColor: 'transparent',
-        borderColor: 'transparent',
-        textColor: '#19181f',
-        extendedProps: {
-          schedule,
-          eventColor,
-        },
-      }
-    })
+  const schedulesByDate = useMemo(() => {
+    const days = new Map<string, ScheduleRow[]>()
+    for (const schedule of scheduleList) {
+      const day = days.get(schedule.schedule_date)
+      if (day) day.push(schedule)
+      else days.set(schedule.schedule_date, [schedule])
+    }
+    return days
   }, [scheduleList])
 
   const handleOpenScheduleModal = () => {
@@ -281,10 +199,6 @@ export function useSchedulePage() {
     }
   }
 
-  const handleEventClick = (info: EventClickArg) => {
-    setSelectedSchedule(scheduleList.find(schedule => String(schedule.id) === info.event.id) ?? null)
-  }
-
   const handleCloseDetailModal = () => {
     setSelectedSchedule(null)
   }
@@ -320,6 +234,7 @@ export function useSchedulePage() {
 
       if (selectedSchedule?.id === deleteScheduleTarget.id) {
         setSelectedSchedule(null)
+        setSelectedDate(null)
       }
 
       showToast('일정이 삭제되었습니다.')
@@ -341,7 +256,8 @@ export function useSchedulePage() {
     }
   }
   return {
-    scheduleList,
+    selectedDate,
+    setSelectedDate,
     selectedSchedule,
     setSelectedSchedule,
     isScheduleModalOpen,
@@ -350,20 +266,15 @@ export function useSchedulePage() {
     deleteScheduleTarget,
     resultModal,
     upcomingSchedules,
-    calendarEvents,
+    schedulesByDate,
     handleOpenScheduleModal,
     handleCloseScheduleModal,
     handleCloseResultModal,
     handleScheduleInputChange,
     handleAddSchedule,
-    handleEventClick,
     handleCloseDetailModal,
     handleOpenDeleteModal,
     handleCloseDeleteModal,
     handleDeleteSchedule,
-    getScheduleTypeColor,
-    getTimeValue,
-    getScheduleDateParts,
-    getDDayLabel,
   }
 }

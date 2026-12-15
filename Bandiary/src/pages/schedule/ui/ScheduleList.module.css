@@ -1,0 +1,153 @@
+.row,
+.event {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.row + .row,
+.event + .event {
+  border-top: 1px solid var(--color-divider);
+}
+
+.date {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 56px;
+  font-size: 21px;
+  line-height: 28px;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+
+.date small {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.date[aria-current],
+.date[aria-current] + .content .summary {
+  color: var(--color-primary);
+}
+
+.content {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
+.summary,
+.type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.summary {
+  justify-content: space-between;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.content strong {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.025em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.meta span + span::before {
+  content: '·';
+  margin-right: 6px;
+}
+
+.event {
+  min-height: 84px;
+  gap: 12px;
+}
+
+.event::after {
+  content: '';
+  width: 12px;
+  height: 20px;
+  background: var(--color-text-secondary);
+  mask: url('@/shared/assets/images/chevron-right.svg') center / contain no-repeat;
+}
+
+.start {
+  min-width: 48px;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.event strong {
+  font-size: 16px;
+}
+
+.event .meta {
+  font-size: 13px;
+}
+
+@media (hover: hover) {
+  .row:hover strong,
+  .event:hover strong {
+    color: var(--color-primary-strong);
+  }
+}
+
+@media (max-width: 370px) {
+  .row {
+    gap: 12px;
+  }
+
+  .date {
+    font-size: 20px;
+  }
+
+  .content strong {
+    font-size: 16px;
+  }
+
+  .meta {
+    font-size: 13px;
+  }
+
+  .meta span + span {
+    width: 100%;
+  }
+
+  .meta span + span::before {
+    content: none;
+  }
+}

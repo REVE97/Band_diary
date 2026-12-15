@@ -1,217 +1,85 @@
-.placeModalCard {
-  width: 100%;
-  max-width: 390px;
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: 24px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-modal);
+.details {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 20px 0;
+  border-block: 1px solid var(--color-border);
+  line-height: 22px;
 }
 
-.placeModalHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.details div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
   gap: 12px;
-  padding: 20px 20px 0;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
 }
 
-.placeModalClose {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  padding: 0;
+.details dt,
+.remove {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--color-surface-muted);
+  gap: 8px;
+  align-self: start;
   color: var(--color-text-secondary);
+  font-size: 14px;
 }
 
-.placeModalCard button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
+.details dt::before,
+.remove::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
 }
 
-.placeModalCard button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+.date {
+  --icon: url('@/shared/assets/images/bottom-nav-schedule.svg');
 }
 
-.scheduleDetailCard {
-  color: var(--color-text-primary);
+.time {
+  --icon: url('@/shared/assets/images/clock.svg');
 }
 
-.scheduleDetailType {
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 12px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
+.location {
+  --icon: url('@/shared/assets/images/location-pin.svg');
 }
 
-.scheduleDetailType > span {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.scheduleDetailBody {
-  padding: 20px;
-}
-
-.scheduleDetailTitle {
-  margin: 0 0 20px;
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.scheduleDetailInfo {
-  margin: 0;
-  padding: 0 14px;
-  border-radius: 14px;
-  background: var(--color-primary-soft);
-}
-
-.scheduleDetailInfoRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 0;
-}
-
-.scheduleDetailInfoRow + .scheduleDetailInfoRow {
-  border-top: 1px solid var(--color-primary-border);
-}
-
-.scheduleDetailInfoRow > dl {
-  margin: 0;
-  min-width: 0;
-}
-
-.infoIconBox {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(107, 78, 255, 0.06);
-  color: var(--color-primary);
-}
-
-.scheduleDetailInfoRow dt,
-.scheduleDetailMemo h3 {
-  margin: 0 0 5px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.scheduleDetailInfoRow dd {
+.details dd,
+.memo p {
   margin: 0;
   font-size: 15px;
-  font-weight: 650;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
-.scheduleDetailMemo {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 24px;
+.memo {
+  padding: 20px 0;
+}
+
+.memo h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
-.scheduleDetailMemo > div {
-  min-width: 0;
-}
-
-.scheduleDetailMemo p {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 14px;
-  line-height: 1.75;
+.memo p {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  line-height: 24px;
 }
 
-.scheduleDetailFooter {
-  padding: 14px 20px 18px;
-  border-top: 1px solid var(--color-divider);
-}
-
-.scheduleDeleteButton {
-  width: 100%;
+.remove {
+  --icon: url('@/shared/assets/images/trash.svg');
   min-height: 44px;
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 12px;
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-  font-size: 14px;
-  font-weight: 800;
+  margin-left: -8px;
+  padding: 0 8px;
+  gap: 6px;
+  border-radius: 10px;
+  color: var(--color-danger-text);
+  background: transparent;
+  font-weight: 500;
 }
 
-.closeIcon,
-.calendarIcon,
-.clockIcon,
-.locationIcon,
-.memoIcon,
-.deleteIcon {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  background: currentColor;
-  vertical-align: middle;
-}
-
-.closeIcon {
-  mask: url('../../assets/images/close.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/close.svg') center / contain no-repeat;
-}
-
-.calendarIcon {
-  mask: url('../../assets/images/bottom-nav-schedule.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/bottom-nav-schedule.svg') center / contain no-repeat;
-}
-
-.clockIcon {
-  mask: url('../../assets/images/clock.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/clock.svg') center / contain no-repeat;
-}
-
-.locationIcon {
-  mask: url('../../assets/images/location-pin.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/location-pin.svg') center / contain no-repeat;
-}
-
-.memoIcon {
-  mask: url('../../assets/images/notice-memo.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/notice-memo.svg') center / contain no-repeat;
-}
-
-.deleteIcon {
-  mask: url('../../assets/images/trash.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/trash.svg') center / contain no-repeat;
+@media (hover: hover) {
+  .remove:hover {
+    background: var(--color-danger-soft);
+  }
 }
