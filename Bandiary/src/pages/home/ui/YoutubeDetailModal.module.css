@@ -1,763 +1,612 @@
-.youtubeDetailCard {
+.sheet {
+  overflow: hidden;
+  --gutter: 20px;
+  color-scheme: only light;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 390px;
-  max-height: 100%;
-  min-height: 0;
-  padding: 0 0 20px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  border-radius: 24px;
+  min-width: 0;
+  max-height: calc(100% - max(24px, env(safe-area-inset-top)));
+  border-radius: 20px 20px 0 0;
   background: var(--color-surface);
   box-shadow: var(--shadow-modal);
-}
-
-.youtubeDetailHeader {
-  position: relative;
-  min-height: 78px;
-  padding: 18px 58px 16px 20px;
-  display: flex;
-  align-items: center;
-}
-
-.youtubeDetailHeading {
-  min-width: 0;
-}
-
-.youtubeDetailHeading h2 {
-  margin: 0 0 5px;
-  overflow: hidden;
   color: var(--color-text-primary);
-  font-size: 19px;
-  font-weight: 900;
-  line-height: 1.35;
-  letter-spacing: -0.4px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: -.2px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.youtubeDetailHeading time {
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.youtubeDetailClose {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+.sheet button {
   display: flex;
-  align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  font-size: 24px;
-  line-height: 1;
-}
-
-.youtubeDetailClose:active {
-  transform: scale(0.94);
-}
-
-.youtubePlayerSection {
-  position: relative;
-  isolation: isolate;
-  width: calc(100% - 28px);
-  min-height: 200px;
-  margin: 0 14px;
-  padding: 3px;
-  aspect-ratio: 16 / 9;
-  overflow: visible;
-  border: 1px solid rgba(107, 78, 255, 0.36);
-  border-radius: 18px;
-  background: var(--color-primary-soft);
-  box-shadow:
-    0 0 22px rgba(107, 78, 255, 0.14),
-    0 12px 26px rgba(25, 24, 31, 0.14);
-}
-
-.youtubePlayerSection::after {
-  position: absolute;
-  bottom: -6px;
-  left: 50%;
-  z-index: 4;
-  width: 64px;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--color-primary);
-  box-shadow: 0 2px 8px rgba(107, 78, 255, 0.34);
-  content: '';
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-.youtubePlayerSection iframe {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  display: block;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: var(--color-media-background);
-}
-
-.youtubeTimelineSection {
-  margin: 14px 14px 0;
-}
-
-.youtubeTimelineRail {
-  position: relative;
-  width: 100%;
-  height: 58px;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
-  overflow: hidden;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  touch-action: manipulation;
+}
+
+.sheet :is(button, select, input):disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.sheet :is(button, input, select):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.sheet time {
   display: block;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-media-background);
-  cursor: crosshair;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
 }
 
-.youtubeTimelineRail:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.youtubeTimelineThumbnail {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  opacity: 0.72;
-  pointer-events: none;
-}
-
-.youtubeActiveChapterRange {
-  position: absolute;
-  top: 0;
-  bottom: 4px;
-  z-index: 2;
-  border-right: 2px solid rgba(255, 255, 255, 0.88);
-  border-left: 2px solid rgba(255, 255, 255, 0.88);
-  background: rgba(107, 78, 255, 0.34);
-  box-shadow: inset 0 0 0 1px rgba(107, 78, 255, 0.52);
-  pointer-events: none;
-}
-
-.youtubeChapterMarker {
-  position: absolute;
-  top: 0;
-  bottom: 4px;
-  z-index: 3;
-  width: 1px;
-  background: rgba(255, 255, 255, 0.7);
-  pointer-events: none;
-}
-
-.youtubeTimelineProgress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  z-index: 4;
-  height: 4px;
-  border-radius: 0 999px 999px 0;
-  background: var(--color-primary);
-  pointer-events: none;
-}
-
-.youtubeTimelinePlayhead {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 5;
-  width: 2px;
-  background: var(--color-primary);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.86);
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-.youtubeTimelinePlayhead::after {
-  position: absolute;
-  bottom: -1px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--color-primary);
-  content: '';
-  transform: translate(-50%, 35%);
-}
-
-.youtubeTimelineTimes {
-  margin-top: 6px;
+.header {
+  flex: none;
   display: flex;
   justify-content: space-between;
-  color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px var(--gutter) 12px;
 }
 
-.youtubeChapterSection {
-  padding: 0 14px;
+.header > div {
+  min-width: 0;
 }
 
-.youtubePracticePanel {
+.header h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -.4px;
+}
+
+.header time {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.close {
+  margin: -4px -10px 0 0;
+  border-radius: 10px;
+}
+
+.close img {
+  width: 24px;
+  opacity: .64;
+}
+
+.body {
+  min-height: 0;
+  padding: 0 var(--gutter) 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.player {
+  flex: none;
+  margin-inline: var(--gutter);
+}
+
+.screen {
   position: relative;
-  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
   width: 100%;
-  max-width: 100%;
-  margin-top: 13px;
-  padding: 8px;
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1.1fr)
-    minmax(0, 0.75fr)
-    minmax(0, 1fr);
-  align-items: stretch;
-  gap: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  border-radius: 16px;
-  background:
-    radial-gradient(
-      circle at 17% -28%,
-      rgba(255, 255, 255, 0.62),
-      transparent 44%
-    ),
-    radial-gradient(
-      circle at 80% 135%,
-      rgba(107, 78, 255, 0.12),
-      transparent 48%
-    ),
-    rgba(248, 248, 252, 0.38);
-  box-shadow:
-    0 10px 28px rgba(25, 24, 31, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.14);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-media-background);
 }
 
-.youtubePracticePanel::before {
-  position: absolute;
-  top: 1px;
-  right: 9px;
-  left: 9px;
-  height: 20px;
-  border-radius: 50%;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.3),
-    transparent
-  );
-  content: '';
-  filter: blur(5px);
-  pointer-events: none;
-}
-
-.youtubePracticePanel::after {
+.screen iframe {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  content: '';
-  pointer-events: none;
-}
-
-.youtubeLoopButton,
-.youtubeLoopButtonActive,
-.youtubeChapterTestButton,
-.youtubeSpeedControl {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  min-height: 44px;
-  border-radius: 12px;
-}
-
-.youtubeLoopButton,
-.youtubeLoopButtonActive {
-  padding: 0 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 900;
-  white-space: nowrap;
-}
-
-.youtubeLoopButton {
-  border: 1px solid var(--color-primary-border);
-  background: var(--color-surface);
-  color: #000;
-}
-
-.youtubeLoopButtonActive {
-  border: 1px solid var(--color-primary-border);
-  background: var(--color-primary-soft);
-  color: #000;
-  box-shadow: var(--shadow-button);
-}
-
-.youtubeLoopButton img,
-.youtubeLoopButtonActive img {
-  width: 19px;
-  height: 19px;
-  flex: 0 0 auto;
-  filter: brightness(0);
-}
-
-.youtubeSpeedControl {
-  padding: 0 7px;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.youtubeSpeedControl img {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  filter: brightness(0);
-}
-
-.youtubeSpeedControl select {
-  min-width: 0;
   width: 100%;
   height: 100%;
-  padding: 0;
   border: 0;
-  outline: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  color: #000;
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
-.youtubeChapterTestButton {
-  padding: 0 9px;
-  border: 1px solid var(--color-primary-border);
-  background: var(--color-surface);
-  color: #000;
-  font-size: 11px;
-  font-weight: 900;
-  white-space: nowrap;
-  box-shadow: var(--shadow-button);
-}
-
-.youtubeChapterTestButton[aria-pressed='true'] {
-  background: var(--color-primary-soft);
-}
-
-.youtubeChapterTestButton:disabled,
-.youtubeLoopButton:disabled,
-.youtubeLoopButtonActive:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-  box-shadow: none;
-}
-
-.youtubeChapterList {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  max-width: 100%;
-  display: grid;
-  grid-auto-columns: calc((100% - 8px) / 2);
-  grid-auto-flow: column;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  border-radius: 16px;
-  background:
-    radial-gradient(
-      circle at 17% -28%,
-      rgba(255, 255, 255, 0.62),
-      transparent 44%
-    ),
-    radial-gradient(
-      circle at 80% 135%,
-      rgba(107, 78, 255, 0.12),
-      transparent 48%
-    ),
-    rgba(248, 248, 252, 0.38);
-  box-shadow:
-    0 10px 28px rgba(25, 24, 31, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.14),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  scroll-padding-inline: 8px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.youtubeChapterList::-webkit-scrollbar {
-  display: none;
-}
-
-.youtubeChapterItem {
-  position: relative;
-  min-width: 0;
-  scroll-snap-align: start;
-}
-
-.youtubeChapterButton,
-.youtubeChapterActive {
-  width: 100%;
-  min-height: 66px;
-  padding: 10px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 0;
-  border-radius: 13px;
-  text-align: center;
-}
-
-.youtubeChapterButton {
-  background: var(--color-surface);
-}
-
-.youtubeChapterActive {
-  background: var(--color-primary-soft);
-}
-
-.youtubeChapterButton strong,
-.youtubeChapterActive strong {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.youtubeChapterButton time,
-.youtubeChapterActive time {
-  color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.youtubeChapterButton:disabled,
-.youtubeChapterActive:disabled,
-.youtubeSpeedControl select:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.youtubeChapterDeleteButton {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 38px;
-  height: 22px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  white-space: nowrap;
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.youtubeChapterDeleteButton:active {
-  transform: scale(0.92);
-}
-
-.youtubeChapterDeleteButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.youtubeChapterError {
-  margin: 4px 2px 0;
-  color: var(--color-danger);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.youtubeChapterForm {
-  margin-top: 12px;
-}
-
-.youtubeChapterInputPanel {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  max-width: 100%;
-  padding: 14px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  border-radius: 17px;
-  background:
-    radial-gradient(
-      circle at 17% -28%,
-      rgba(255, 255, 255, 0.62),
-      transparent 44%
-    ),
-    radial-gradient(
-      circle at 80% 135%,
-      rgba(107, 78, 255, 0.12),
-      transparent 48%
-    ),
-    rgba(248, 248, 252, 0.38);
-  box-shadow:
-    0 10px 28px rgba(25, 24, 31, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(91, 84, 122, 0.14);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-}
-
-.youtubeChapterInputPanel::before {
-  position: absolute;
-  top: 1px;
-  right: 9px;
-  left: 9px;
-  height: 20px;
-  border-radius: 50%;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.3),
-    transparent
-  );
-  content: '';
-  filter: blur(5px);
-  pointer-events: none;
-}
-
-.youtubeChapterInputPanel::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  content: '';
-  pointer-events: none;
-}
-
-.youtubeChapterInputPanel > * {
-  position: relative;
-  z-index: 1;
-}
-
-.youtubeChapterField {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.youtubeChapterField label {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.youtubeChapterField input {
-  width: 100%;
-  min-width: 0;
-  height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  outline: none;
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.youtubeChapterTimeFields {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
-  align-items: end;
-  gap: 6px;
-}
-
-.youtubeChapterTimeFields input {
-  color: var(--color-primary);
-  font-size: 16px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.youtubeChapterTimeDirection {
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.youtubeChapterField input:focus {
-  border-color: var(--color-primary);
-  box-shadow: var(--focus-ring-primary);
-}
-
-.youtubeChapterSubmitButton {
-  width: 100%;
-  height: 46px;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border-radius: 13px;
-  background: var(--color-primary);
-  color: var(--color-on-accent);
-  font-size: 14px;
-  font-weight: 900;
-  box-shadow: var(--shadow-button);
-}
-
-.youtubeChapterSubmitButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-  box-shadow: none;
-}
-
-.youtubeChapterInputGuide {
-  margin: -4px 2px 0;
-  color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.youtubeChapterFormError {
-  margin: 7px 5px 0;
-  color: var(--color-danger);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.youtubeDetailEmpty {
-  min-height: 220px;
-  margin: 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.youtubeDetailClose:focus-visible,
-.youtubeTimelineRail:focus-visible,
-.youtubeLoopButton:focus-visible,
-.youtubeLoopButtonActive:focus-visible,
-.youtubeSpeedControl:has(select:focus-visible),
-.youtubeChapterTestButton:focus-visible,
-.youtubeChapterButton:focus-visible,
-.youtubeChapterActive:focus-visible,
-.youtubeChapterDeleteButton:focus-visible,
-.youtubeChapterSubmitButton:focus-visible {
+.screen:focus-within {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-@supports not (
-  (-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))
-) {
-  .youtubePracticePanel,
-  .youtubeChapterList,
-  .youtubeChapterInputPanel {
-    background: rgba(248, 248, 252, 0.96);
-  }
+.readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
 }
 
-@media (max-width: 370px) {
-  .youtubePracticePanel {
-    gap: 5px;
-    padding: 6px;
-  }
+.readout strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
 
-  .youtubeLoopButton,
-  .youtubeLoopButtonActive,
-  .youtubeChapterTestButton {
-    padding-right: 6px;
-    padding-left: 6px;
-    font-size: 10px;
-  }
+.clock {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.clock time {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+}
+
+.clock time:first-child {
+  font-weight: 600;
+  color: var(--color-primary-strong);
+}
+
+.timeline {
+  position: relative;
+  height: 44px;
+  margin-top: -4px;
+}
+
+.track {
+  position: absolute;
+  inset: 17px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-border);
+}
+
+.range,
+.progress,
+.marker {
+  position: absolute;
+  inset-block: 0;
+  background: var(--color-primary);
+}
+
+.progress {
+  left: 0;
+  width: var(--progress);
+  opacity: .26;
+}
+
+.marker {
+  width: 3px;
+  transform: translateX(-50%);
+  background: var(--color-surface);
+}
+
+.needle {
+  position: absolute;
+  top: 50%;
+  left: var(--progress);
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 1px 4px var(--color-modal-backdrop);
+}
+
+.timeline input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.timeline input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 44px;
+  background: transparent;
+}
+
+.timeline input::-moz-range-thumb {
+  width: 1px;
+  height: 44px;
+  background: transparent;
+  border: none;
+}
+
+.timeline input::-moz-range-track {
+  background: transparent;
+}
+
+.practice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+  gap: 8px;
+  margin-inline: var(--gutter);
+  padding-block: 12px;
+  border-block: 1px solid var(--color-divider);
+}
+
+.practice button,
+.speed {
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--color-surface-subtle);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.practice button[aria-pressed="true"] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  box-shadow: inset 0 0 0 1px var(--color-primary-border);
+}
+
+.loopIcon,
+.runIcon,
+.plus {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.loopIcon {
+  mask-image: url('../../../shared/assets/images/practice-loop.svg');
+}
+
+.runIcon {
+  width: 16px;
+  mask-image: url('../../../shared/assets/images/audio-play.svg');
+}
+
+button[aria-pressed="true"] .runIcon {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  mask: none;
+}
+
+.speed {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.speed select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 0;
+  appearance: none;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  text-align: center;
+  text-align-last: center;
+  color: inherit;
+  font-size: 16px;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.speed img {
+  position: absolute;
+  right: 8px;
+  width: 8px;
+  height: 22px;
+  transform: rotate(90deg);
+  opacity: .72;
+  pointer-events: none;
+}
+
+.chapters {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--gutter) 4px;
+}
+
+.heading h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -.3px;
+}
+
+.heading h3 span {
+  color: var(--color-primary-strong);
+  font-size: 16px;
+}
+
+.heading .add {
+  gap: 6px;
+  color: var(--color-primary-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.plus {
+  width: 14px;
+  height: 14px;
+  mask-image: url('../../../shared/assets/images/add.svg');
+}
+
+.list {
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0;
+}
+
+.list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+
+.list li[data-selected="true"] {
+  background: var(--color-primary-soft);
+}
+
+.list li[data-selected="false"] + li[data-selected="false"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 44px;
+  right: 8px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.sheet .chapter {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px;
+  border-radius: inherit;
+  text-align: left;
+  line-height: 22px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.chapter time,
+.number {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chapter[aria-current="true"],
+.chapter[aria-current="true"] :is(time, .number) {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.remove img {
+  width: 18px;
+  opacity: .64;
+}
+
+.sheet[data-editing="true"] .player {
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.sheet[data-editing="true"] .heading {
+  padding-top: 4px;
+}
+
+.editor {
+  display: grid;
+  gap: 12px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.editor label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.editor input {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-subtle);
+  color: inherit;
+  font-size: 16px;
+}
+
+.editor input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.editor p {
+  margin: 0;
+}
+
+.editor button {
+  min-height: 48px;
+  border-radius: 10px;
+  color: var(--color-on-accent);
+  background: var(--color-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--color-danger-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.empty {
+  text-align: center;
+  padding: 28px 8px;
+  color: var(--color-text-secondary);
 }
 
 @media (max-width: 360px) {
-  .youtubePracticePanel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .sheet {
+    --gutter: 16px;
   }
 
-  .youtubeChapterTestButton {
-    grid-column: 1 / -1;
+  .practice {
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .practice button {
+    font-size: 13px;
+    gap: 4px;
+  }
+
+  .sheet .chapter {
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .chapter time {
+    font-size: 12px;
+  }
+
+  .chapter:has(+ .remove) {
+    grid-template-columns: 24px minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .chapter:has(+ .remove) time {
+    grid-column: 2;
+    text-align: left;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .youtubeDetailClose,
-  .youtubeChapterButton,
-  .youtubeChapterActive,
-  .youtubeTimelinePlayhead,
-  .youtubeTimelineProgress {
-    transition: none;
+@media (max-height: 720px) {
+  .header {
+    padding-block: 8px;
+  }
+
+  .header h2 {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .readout {
+    margin-top: 8px;
+  }
+
+  .practice {
+    padding-block: 6px;
+  }
+
+  .heading {
+    padding-block: 0;
+  }
+
+  .editor {
+    gap: 8px;
   }
 }
 
-.youtubeChapterItem:has(.youtubeChapterDeleteButton) > button:first-child {
-  padding-top: 32px;
+@media (max-height: 680px) {
+  .sheet {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 66px;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface);
+  }
+
+  .chapters {
+    flex: none;
+  }
+
+  .body {
+    overflow: visible;
+  }
+
+  .editor p {
+    font-size: 12px;
+  }
 }
 
-.closeIcon {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-  background: currentColor;
-  mask: url('../../assets/images/close.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/close.svg') center / contain no-repeat;
+@media (hover: hover) {
+  .sheet :is(.list li[data-selected="false"], .close):hover {
+    background: var(--color-surface-subtle);
+    border-radius: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheetEnter 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .list li,
+  .practice button {
+    transition: background-color 140ms ease;
+  }
+}
+
+@keyframes sheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
 }

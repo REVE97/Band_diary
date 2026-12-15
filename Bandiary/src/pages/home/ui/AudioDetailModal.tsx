@@ -1,26 +1,26 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getLoginUser } from '@/entities/session'
 import type { Content } from '@/pages/home/model/types'
+import { useAudioWaveform } from '@/pages/home/model/useAudioWaveform'
 import type { AudioCommentRow, Id } from '@/shared/api/database.types'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-type Props = {
-  content: Content
-  onClose: () => void
-}
-
-import ModalPortal from '@/shared/ui/ModalPortal'
-import PlaceResultModal from '@/shared/ui/PlaceResultModal'
-import useToast from '@/shared/ui/useToast'
-
 import supabase from '@/shared/api/supabase'
-import { formatDate } from '@/shared/lib/format'
-
-import styles from '@/pages/home/ui/AudioDetailModal.module.css'
 import audioNextIcon from '@/shared/assets/images/audio-next.svg'
 import audioPauseIcon from '@/shared/assets/images/audio-pause.svg'
 import audioPlayIcon from '@/shared/assets/images/audio-play.svg'
 import audioPreviousIcon from '@/shared/assets/images/audio-previous.svg'
+import closeIcon from '@/shared/assets/images/close.svg'
 import commentSendIcon from '@/shared/assets/images/comment-send.svg'
-import songIcon from '@/shared/assets/images/song.svg'
+import trashIcon from '@/shared/assets/images/trash.svg'
+import { formatDate } from '@/shared/lib/format'
+import ModalPortal from '@/shared/ui/ModalPortal'
+import PlaceResultModal from '@/shared/ui/PlaceResultModal'
+import useToast from '@/shared/ui/useToast'
+import styles from './AudioDetailModal.module.css'
+
+type Props = {
+  content: Content
+  onClose: () => void
+}
 
 const fetchAudioFeedbacks = (audioId: Id) =>
   supabase
@@ -56,12 +56,14 @@ function AudioDetailModal({ content, onClose }: Props) {
   const { showToast } = useToast()
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null)
   const shouldAutoPlayAudioRef = useRef(false)
-  const audioFiles = Array.isArray(content.audioFiles)
-    ? [...content.audioFiles].sort(
-      (firstAudio, secondAudio) =>
-        firstAudio.sort_order - secondAudio.sort_order
-    )
-    : []
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const timeRef = useRef<HTMLInputElement>(null)
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  const trackVersion = useRef(0)
+  const audioFiles = useMemo(
+    () => [...(content.audioFiles ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+    [content.audioFiles],
+  )
 
   const [activeAudioIndex, setActiveAudioIndex] = useState(0)
   const [isAudioPlaying, setIsAudioPlaying] = useState(false)
@@ -77,33 +79,29 @@ function AudioDetailModal({ content, onClose }: Props) {
   const [deleteFeedbackTarget, setDeleteFeedbackTarget] = useState<AudioCommentRow | null>(null)
   const [isFeedbackGuideOpen, setIsFeedbackGuideOpen] = useState(false)
 
+  const [selectedId, setSelectedId] = useState<Id | null>(null)
+  const [playbackError, setPlaybackError] = useState('')
   const activeAudio = audioFiles[activeAudioIndex] || audioFiles[0]
+  const waveform = useAudioWaveform(activeAudio, audioDuration)
+  const bars = useMemo(() => waveform?.map((level, index) => (
+    <span key={index} style={{ height: `${level}%` }} />
+  )), [waveform])
   const audioProgress = audioDuration
     ? Math.min((audioCurrentTime / audioDuration) * 100, 100)
     : 0
 
   const storageInfo = getLoginUser()
-
   const isAdmin = storageInfo?.userId === 'admin'
+  const [revision, setRevision] = useState(0)
+  const addedFeedback = useRef<{ time: number; text: string } | null>(null)
 
-  // 선택한 오디오의 구간 피드백 불러오기
-  const getAudioFeedbacks = async (audioId = activeAudio?.id) => {
-    if (!audioId) return
+  useLayoutEffect(() => {
+    const input = textRef.current
+    if (!input) return
 
-    setIsFeedbackLoading(true)
-
-    const { data, error } = await fetchAudioFeedbacks(audioId)
-
-    if (error) {
-      console.error(error)
-      setFeedbackErrorMessage('구간 피드백을 불러오지 못했습니다.')
-      setIsFeedbackLoading(false)
-      return
-    }
-
-    setAudioFeedbacks(data || [])
-    setIsFeedbackLoading(false)
-  }
+    input.style.height = 'auto'
+    input.style.height = `${input.scrollHeight}px`
+  }, [feedbackText])
 
   useEffect(() => {
     const audioId = activeAudio?.id
@@ -115,6 +113,8 @@ function AudioDetailModal({ content, onClose }: Props) {
     void fetchAudioFeedbacks(audioId).then(({ data, error }) => {
       if (isCancelled) return
 
+      const added = addedFeedback.current
+      addedFeedback.current = null
       if (error) {
         console.error(error)
         setFeedbackErrorMessage('구간 피드백을 불러오지 못했습니다.')
@@ -124,25 +124,38 @@ function AudioDetailModal({ content, onClose }: Props) {
 
       setAudioFeedbacks(data || [])
       setIsFeedbackLoading(false)
+      if (added) {
+        const match = data?.filter(item =>
+          item.feedback_time === added.time && item.description === added.text
+        ).at(-1)
+        if (match) setSelectedId(match.id)
+      }
     })
 
     return () => {
       isCancelled = true
     }
-  }, [activeAudio?.id])
+  }, [activeAudio?.id, revision])
+
+  useEffect(() => {
+    if (selectedId === null || isFeedbackLoading) return
+    scrollRef.current?.querySelector('[aria-current="time"]')?.scrollIntoView({
+      block: 'nearest',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    })
+  }, [selectedId, isFeedbackLoading])
 
   useLayoutEffect(() => {
     if (!shouldAutoPlayAudioRef.current) return
 
     shouldAutoPlayAudioRef.current = false
 
-    void audioPlayerRef.current?.play().catch((error) => {
-      console.error('오디오 재생 실패:', error)
-      setIsAudioPlaying(false)
-    })
+    if (audioPlayerRef.current) playAudio(audioPlayerRef.current)
   }, [activeAudioIndex])
 
-  const handleFeedbackTimeChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleFeedbackTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const timeDigits = event.target.value.replace(/\D/g, '').slice(0, 4)
     const formattedTime =
       timeDigits.length > 2
@@ -153,7 +166,7 @@ function AudioDetailModal({ content, onClose }: Props) {
     setFeedbackErrorMessage('')
   }
 
-  const handleFeedbackTextChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleFeedbackTextChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     setFeedbackText(event.target.value)
     setFeedbackErrorMessage('')
   }
@@ -164,6 +177,12 @@ function AudioDetailModal({ content, onClose }: Props) {
 
     if (!nextAudio) return
 
+    trackVersion.current += 1
+    addedFeedback.current = null
+    scrollRef.current?.scrollTo({ top: 0 })
+    setSelectedId(null)
+    setPlaybackError('')
+    setIsFeedbackSubmitting(false)
     shouldAutoPlayAudioRef.current = shouldPlay
     setActiveAudioIndex(nextAudioIndex)
     setAudioCurrentTime(0)
@@ -177,16 +196,21 @@ function AudioDetailModal({ content, onClose }: Props) {
     setIsFeedbackGuideOpen(false)
   }
 
+  function playAudio(player: HTMLAudioElement) {
+    void player.play().catch(error => {
+      if (error.name === 'AbortError' || player !== audioPlayerRef.current) return
+      setPlaybackError('오디오를 재생할 수 없어요. 다시 시도해 주세요.')
+      setIsAudioPlaying(false)
+    })
+  }
+
   const handleAudioPlayPause = () => {
     const audioPlayer = audioPlayerRef.current
 
     if (!audioPlayer) return
 
     if (audioPlayer.paused) {
-      void audioPlayer.play().catch((error) => {
-        console.error('오디오 재생 실패:', error)
-        setIsAudioPlaying(false)
-      })
+      playAudio(audioPlayer)
       return
     }
 
@@ -205,6 +229,7 @@ function AudioDetailModal({ content, onClose }: Props) {
     if (!audioPlayer) return
 
     if (audioPlayer.currentTime > 3 || activeAudioIndex === 0) {
+      setSelectedId(null)
       audioPlayer.currentTime = 0
       setAudioCurrentTime(0)
       return
@@ -221,12 +246,13 @@ function AudioDetailModal({ content, onClose }: Props) {
     changeActiveAudio(activeAudioIndex + 1, !audioPlayer.paused)
   }
 
-  const handleAudioSeek = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleAudioSeek = (event: React.ChangeEvent<HTMLInputElement>) => {
     const audioPlayer = audioPlayerRef.current
     const nextTime = Number(event.target.value)
 
     if (!audioPlayer || !Number.isFinite(nextTime)) return
 
+    setSelectedId(null)
     audioPlayer.currentTime = nextTime
     setAudioCurrentTime(nextTime)
   }
@@ -248,26 +274,25 @@ function AudioDetailModal({ content, onClose }: Props) {
   }
 
   // 피드백 시간부터 오디오 재생
-  const handlePlayFeedback = (feedbackTimeInSeconds: number) => {
+  const handlePlayFeedback = (feedback: AudioCommentRow) => {
     const audioPlayer = audioPlayerRef.current
-    const nextTime = Number(feedbackTimeInSeconds)
+    const nextTime = Number(feedback.feedback_time)
 
     if (!audioPlayer || !Number.isFinite(nextTime)) return
 
     const safeTime = audioDuration ? Math.min(nextTime, audioDuration) : nextTime
 
+    setSelectedId(feedback.id)
     audioPlayer.currentTime = safeTime
     setAudioCurrentTime(safeTime)
 
-    void audioPlayer.play().catch((error) => {
-      console.error('피드백 구간 재생 실패:', error)
-      setIsAudioPlaying(false)
-    })
+    playAudio(audioPlayer)
   }
 
   // 구간 피드백 추가 기능
   const handleAddFeedback = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (isFeedbackSubmitting) return
 
     if (!storageInfo?.userId) {
       setFeedbackErrorMessage('로그인 사용자 정보를 찾을 수 없습니다.')
@@ -282,20 +307,24 @@ function AudioDetailModal({ content, onClose }: Props) {
     const feedbackTimeInSeconds = parseAudioTime(feedbackTime)
 
     if (feedbackTimeInSeconds === null) {
+      timeRef.current?.focus()
       setFeedbackErrorMessage('피드백 시간을 MM:SS 형식으로 입력해주세요.')
       return
     }
 
     if (audioDuration && feedbackTimeInSeconds > audioDuration) {
+      timeRef.current?.focus()
       setFeedbackErrorMessage('오디오 재생 시간 안의 구간을 입력해주세요.')
       return
     }
 
     if (!feedbackText.trim()) {
+      textRef.current?.focus()
       setFeedbackErrorMessage('피드백 내용을 입력해주세요.')
       return
     }
 
+    const version = trackVersion.current
     setIsFeedbackSubmitting(true)
 
     const { error } = await supabase.from('content_audio_comment').insert([
@@ -306,6 +335,7 @@ function AudioDetailModal({ content, onClose }: Props) {
       },
     ])
 
+    if (version !== trackVersion.current) return
     if (error) {
       console.error(error)
       setFeedbackErrorMessage('구간 피드백 등록에 실패했습니다.')
@@ -318,7 +348,8 @@ function AudioDetailModal({ content, onClose }: Props) {
     setFeedbackErrorMessage('')
     setIsFeedbackSubmitting(false)
 
-    await getAudioFeedbacks(activeAudio.id)
+    addedFeedback.current = { time: feedbackTimeInSeconds, text: feedbackText.trim() }
+    setRevision(value => value + 1)
   }
 
   const handleOpenFeedbackDeleteModal = (feedback: AudioCommentRow) => {
@@ -336,7 +367,7 @@ function AudioDetailModal({ content, onClose }: Props) {
 
   // 구간 피드백 삭제 기능 (관리자용)
   const handleDeleteFeedback = async () => {
-    if (!isAdmin || !deleteFeedbackTarget) return
+    if (!isAdmin || !deleteFeedbackTarget || deletingFeedbackId !== null) return
 
     setDeletingFeedbackId(deleteFeedbackTarget.id)
     setFeedbackErrorMessage('')
@@ -359,332 +390,261 @@ function AudioDetailModal({ content, onClose }: Props) {
     setDeleteFeedbackTarget(null)
     setIsFeedbackGuideOpen(false)
 
-    await getAudioFeedbacks(activeAudio.id)
+    if (selectedId === deleteFeedbackTarget.id) setSelectedId(null)
+    setRevision(value => value + 1)
 
     showToast('구간 피드백이 삭제되었습니다.')
   }
 
   return (
     <>
-      <ModalPortal onEscapeKey={onClose}>
+      <ModalPortal placement="bottom" onEscapeKey={onClose}>
         <div
-          className={`${styles.placeModalCard} ${styles.audioDetailCard}`}
+          className={styles.sheet}
           role="dialog"
           aria-modal="true"
           aria-labelledby="audio-detail-title"
         >
-          {/* 오디오 상세 헤더 */}
-          <div className={styles.audioDetailHeader}>
-            <div className={styles.audioDetailHeading}>
+          <header className={styles.header}>
+            <div>
               <h2 id="audio-detail-title">{content.title}</h2>
               <time>{formatDate(content.created_at)}</time>
             </div>
-
             <button
               type="button"
-              className={styles.placeModalClose}
+              className={styles.close}
               onClick={onClose}
               aria-label="오디오 상세 모달 닫기"
             >
-              <span className={styles.closeIcon} aria-hidden="true" />
+              <img src={closeIcon} alt="" />
             </button>
-          </div>
+          </header>
 
-          {/* 오디오 플레이어 */}
-          <div className={styles.audioDetailMedia}>
-            {audioFiles.length > 0 ? (
-              <div className={styles.audioDetailContent}>
+          {activeAudio ? (
+            <>
+              <section className={styles.player} aria-label="현재 재생 오디오">
                 <audio
+                  key={activeAudio.id}
                   ref={audioPlayerRef}
-                  className={styles.audioDetailElement}
                   preload="metadata"
                   src={activeAudio.file_url}
                   onLoadedMetadata={handleAudioMetadataLoaded}
+                  onDurationChange={handleAudioMetadataLoaded}
                   onTimeUpdate={handleAudioTimeUpdate}
-                  onPlay={() => setIsAudioPlaying(true)}
+                  onPlay={() => {
+                    setIsAudioPlaying(true)
+                    setPlaybackError('')
+                  }}
                   onPause={() => setIsAudioPlaying(false)}
                   onEnded={handleAudioEnded}
-                >
-                  브라우저가 오디오 재생을 지원하지 않습니다.
-                </audio>
+                  onError={() => {
+                    setIsAudioPlaying(false)
+                    setPlaybackError('오디오를 불러오지 못했어요.')
+                  }}
+                />
+                <div className={styles.track}>
+                  <strong aria-live="polite">{activeAudio.title}</strong>
+                  <span>{activeAudioIndex + 1} / {audioFiles.length}</span>
+                </div>
 
-                <section
-                  className={styles.audioNowPlaying}
-                  aria-label="현재 재생 오디오"
+                <div
+                  className={styles.timeline}
+                  style={{ '--audio-progress': `${audioProgress}%` }}
                 >
-                  <div className={styles.audioNowPlayingSummary}>
+                  <div className={styles.signal} aria-hidden="true">
+                    {bars}
+                  </div>
+                  <div className={styles.played} aria-hidden="true">
+                    {bars}
+                  </div>
+                  {audioDuration > 0 && audioFeedbacks.map(feedback => (
                     <span
-                      className={styles.audioNowPlayingArtwork}
+                      key={feedback.id}
+                      className={styles.marker}
+                      style={{ left: `${Math.min(100, feedback.feedback_time / audioDuration * 100)}%` }}
                       aria-hidden="true"
-                    >
-                      <img src={songIcon} alt="" />
-                    </span>
-
-                    <div className={styles.audioNowPlayingTitle}>
-                      <strong>{activeAudio.title}</strong>
-                    </div>
-                  </div>
-
-                  <div className={styles.audioTransportControls}>
-                    <button
-                      type="button"
-                      className={styles.audioTransportButton}
-                      onClick={handlePreviousAudio}
-                      aria-label="이전 오디오 또는 처음으로 이동"
-                    >
-                      <span
-                        className={styles.audioControlIcon}
-                        style={{ '--audio-control-icon': `url("${audioPreviousIcon}")` }}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <button
-                      type="button"
-                      className={styles.audioPlayButton}
-                      onClick={handleAudioPlayPause}
-                      aria-label={
-                        isAudioPlaying ? '오디오 일시정지' : '오디오 재생'
-                      }
-                    >
-                      <span
-                        className={styles.audioControlIcon}
-                        style={{ '--audio-control-icon': `url("${isAudioPlaying ? audioPauseIcon : audioPlayIcon}")` }}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <button
-                      type="button"
-                      className={styles.audioTransportButton}
-                      onClick={handleNextAudio}
-                      disabled={activeAudioIndex >= audioFiles.length - 1}
-                      aria-label="다음 오디오"
-                    >
-                      <span
-                        className={styles.audioControlIcon}
-                        style={{ '--audio-control-icon': `url("${audioNextIcon}")` }}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-
-                  <div className={styles.audioProgress}>
-                    <input
-                      type="range"
-                      min="0"
-                      max={audioDuration || 1}
-                      step="0.1"
-                      value={audioCurrentTime}
-                      onChange={handleAudioSeek}
-                      aria-label={`${activeAudio.title} 재생 위치`}
-                      aria-valuetext={`${formatAudioTime(
-                        audioCurrentTime
-                      )} / ${formatAudioTime(audioDuration)}`}
-                      style={{ '--audio-progress': `${audioProgress}%` }}
                     />
+                  ))}
+                  <span className={styles.needle} aria-hidden="true" />
+                  <input
+                    type="range"
+                    min="0"
+                    max={audioDuration || 1}
+                    step="0.1"
+                    value={audioCurrentTime}
+                    disabled={!audioDuration}
+                    onChange={handleAudioSeek}
+                    aria-label={`${activeAudio.title} 재생 위치`}
+                    aria-valuetext={`${formatAudioTime(audioCurrentTime)} / ${formatAudioTime(audioDuration)}`}
+                  />
+                </div>
+                <div className={styles.times}>
+                  <time>{formatAudioTime(audioCurrentTime)}</time>
+                  <time>{formatAudioTime(audioDuration)}</time>
+                </div>
+                <div className={styles.transport}>
+                  <button
+                    type="button"
+                    onClick={handlePreviousAudio}
+                    aria-label="이전 오디오 또는 처음으로 이동"
+                  >
+                    <img src={audioPreviousIcon} alt="" />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.play}
+                    onClick={handleAudioPlayPause}
+                    aria-label={isAudioPlaying ? '오디오 일시정지' : '오디오 재생'}
+                  >
+                    <img src={isAudioPlaying ? audioPauseIcon : audioPlayIcon} alt="" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextAudio}
+                    disabled={activeAudioIndex >= audioFiles.length - 1}
+                    aria-label="다음 오디오"
+                  >
+                    <img src={audioNextIcon} alt="" />
+                  </button>
+                </div>
+                {playbackError && <p className={styles.error} role="alert">{playbackError}</p>}
+              </section>
 
-                    <div className={styles.audioProgressTime}>
-                      <time>{formatAudioTime(audioCurrentTime)}</time>
-                      <time>{formatAudioTime(audioDuration)}</time>
-                    </div>
+              <div className={styles.body} ref={scrollRef}>
+                <section aria-labelledby="audio-feedback-title">
+                  <div className={styles.subhead}>
+                    <h3 id="audio-feedback-title">
+                      구간 피드백 <span>{audioFeedbacks.length}</span>
+                    </h3>
+                    <button
+                      type="button"
+                      className={styles.help}
+                      onClick={() => setIsFeedbackGuideOpen(open => !open)}
+                      aria-label="구간 피드백 사용법"
+                      aria-expanded={isFeedbackGuideOpen}
+                      aria-controls="audio-feedback-play-guide"
+                    >
+                      사용법
+                    </button>
                   </div>
-                </section>
-
-                {/* 선택한 오디오의 구간 피드백 */}
-                <section
-                  className={styles.audioFeedbackSection}
-                  aria-labelledby="audio-feedback-title"
-                >
-                  <div className={styles.audioFeedbackHeader}>
-                    <div className={styles.audioFeedbackTitleGroup}>
-                      <h3 id="audio-feedback-title">구간 피드백</h3>
-
-                      {!isFeedbackLoading && audioFeedbacks.length > 0 && (
-                        <div className={styles.audioFeedbackGuideWrap}>
-                          <button
-                            type="button"
-                            className={styles.audioFeedbackGuideButton}
-                            onClick={() =>
-                              setIsFeedbackGuideOpen((isOpen) => !isOpen)
-                            }
-                            aria-label="구간 피드백 사용법"
-                            aria-expanded={isFeedbackGuideOpen}
-                            aria-controls="audio-feedback-play-guide"
-                          >
-                            i
-                          </button>
-
-                          {isFeedbackGuideOpen && (
-                            <div
-                              id="audio-feedback-play-guide"
-                              className={styles.audioFeedbackTooltip}
-                              role="tooltip"
-                            >
-                              타임라인을 누르면 해당 시점부터 재생돼요.
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <span>{audioFeedbacks.length}개</span>
-                  </div>
-
-                  <div className={styles.audioFeedbackList}>
-                    {isFeedbackLoading ? (
-                      <div className={styles.audioFeedbackEmpty}>
-                        구간 피드백을 불러오는 중입니다.
-                      </div>
-                    ) : audioFeedbacks.length > 0 ? (
-                      audioFeedbacks.map((feedback) => (
-                        <div
-                          key={feedback.id}
-                          className={styles.audioFeedbackItem}
-                        >
-                          <button
-                            type="button"
-                            className={styles.audioFeedbackTime}
-                            onClick={() =>
-                              handlePlayFeedback(feedback.feedback_time)
-                            }
-                            aria-label={`${formatAudioTime(
-                              Number(feedback.feedback_time)
-                            )}부터 재생`}
-                          >
-                            {formatAudioTime(Number(feedback.feedback_time))}
-                          </button>
-
-                          <p>{feedback.description}</p>
-
-                          {isAdmin && (
+                  <p
+                    className={styles.guide}
+                    id="audio-feedback-play-guide"
+                    hidden={!isFeedbackGuideOpen}
+                  >
+                    피드백을 누르면 그 시점부터 재생돼요. 아래에 숫자 네 자리를 입력하면
+                    분과 초로 바뀝니다. 0130 → 01:30
+                  </p>
+                  {isFeedbackLoading ? (
+                    <p role="status" className={styles.empty}>구간 피드백을 불러오는 중입니다.</p>
+                  ) : audioFeedbacks.length ? (
+                    <ol className={styles.list}>
+                      {audioFeedbacks.map(feedback => {
+                        const time = formatAudioTime(Number(feedback.feedback_time))
+                        const selected = selectedId === feedback.id
+                        return (
+                          <li key={feedback.id} className={styles.row} data-selected={selected}>
                             <button
                               type="button"
-                              className={styles.audioFeedbackDeleteButton}
-                              onClick={() =>
-                                handleOpenFeedbackDeleteModal(feedback)
-                              }
-                              disabled={deletingFeedbackId === feedback.id}
-                              aria-label="구간 피드백 삭제"
+                              className={styles.jump}
+                              onClick={() => handlePlayFeedback(feedback)}
+                              aria-current={selected ? 'time' : undefined}
+                              aria-label={`${time}부터 재생. ${feedback.description}`}
                             >
-                              {deletingFeedbackId === feedback.id ? '...' : '삭제'}
+                              <time>{time}</time>
+                              <span>{feedback.description}</span>
                             </button>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div className={styles.audioFeedbackEmpty}>
-                        아직 등록된 구간 피드백이 없습니다.
-                      </div>
-                    )}
-                  </div>
-
-                  <form
-                    className={styles.audioFeedbackForm}
-                    onSubmit={handleAddFeedback}
-                  >
-                    <div className={styles.audioFeedbackInputRow}>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={feedbackTime}
-                        placeholder="MM:SS"
-                        maxLength={5}
-                        onChange={handleFeedbackTimeChange}
-                        aria-label="피드백 시간"
-                      />
-
-                      <textarea
-                        value={feedbackText}
-                        placeholder="이 구간에 피드백 남기기"
-                        onChange={handleFeedbackTextChange}
-                        aria-label="피드백 내용"
-                      />
-
-                      <button
-                        type="submit"
-                        className={styles.audioFeedbackSendButton}
-                        disabled={isFeedbackSubmitting}
-                        aria-label="구간 피드백 등록"
-                      >
-                        {isFeedbackSubmitting ? (
-                          <span className={styles.audioFeedbackSendLoading}>
-                            ...
-                          </span>
-                        ) : (
-                          <img
-                            src={commentSendIcon}
-                            alt=""
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    </div>
-
-                    <p className={styles.audioFeedbackInputGuide}>
-                      숫자 4자리 입력 · 예: 0130 → 01:30
-                    </p>
-
-                    {feedbackErrorMessage && (
-                      <p className={styles.audioFeedbackError}>
-                        {feedbackErrorMessage}
-                      </p>
-                    )}
-                  </form>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                className={styles.remove}
+                                onClick={() => handleOpenFeedbackDeleteModal(feedback)}
+                                disabled={deletingFeedbackId === feedback.id}
+                                aria-label={`${time} 구간 피드백 삭제`}
+                              >
+                                <img src={trashIcon} alt="" />
+                              </button>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  ) : (
+                    <p className={styles.empty}>아직 이 곡에 남긴 피드백이 없어요.</p>
+                  )}
                 </section>
 
-                <div className={styles.audioListHeader}>
-                  <strong>오디오 목록</strong>
-                  <span>{audioFiles.length}개</span>
-                </div>
-
-                <div className={styles.audioList}>
-                  {audioFiles.map((audioFile, index) => (
-                    <button
-                      key={audioFile.id}
-                      type="button"
-                      className={`${styles.audioListItem} ${index === activeAudioIndex ? styles.active : ''
-                        }`}
-                      onClick={() => handleSelectAudio(index)}
-                      aria-label={`${audioFile.title} 선택`}
-                    >
-                      <span className={styles.audioQueueControl}>
-                        <span
-                          className={styles.audioControlIcon}
-                          style={{ '--audio-control-icon': `url("${index === activeAudioIndex && isAudioPlaying ? audioPauseIcon : audioPlayIcon}")` }}
-                          aria-hidden="true"
-                        />
-                      </span>
-
-                      <span className={styles.audioListTitle}>
-                        <strong>{audioFile.title}</strong>
-                      </span>
-
-                      <span className={styles.audioQueueStatus}>
-                        {index === activeAudioIndex ? (
-                          <span
-                            className={`${styles.audioEqualizer} ${isAudioPlaying ? styles.playing : ''
-                              }`}
-                            aria-hidden="true"
+                <section className={styles.tracks} aria-labelledby="audio-list-title">
+                  <div className={styles.subhead}>
+                    <h3 id="audio-list-title">오디오 목록 <span>{audioFiles.length}</span></h3>
+                  </div>
+                  <ol className={styles.list}>
+                    {audioFiles.map((file, index) => {
+                      const current = index === activeAudioIndex
+                      return (
+                        <li key={file.id}>
+                          <button
+                            type="button"
+                            className={styles.item}
+                            onClick={() => handleSelectAudio(index)}
+                            aria-current={current ? 'true' : undefined}
                           >
-                            <i />
-                            <i />
-                            <i />
-                          </span>
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-                    </button>
-                  ))}
+                            <span className={styles.index}>{String(index + 1).padStart(2, '0')}</span>
+                            <span>{file.title}</span>
+                            {current && (
+                              <span className={styles.state}>
+                                {isAudioPlaying ? '재생 중' : '선택됨'}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </section>
+              </div>
+
+              <form className={styles.form} onSubmit={handleAddFeedback}>
+                <div className={styles.editor}>
+                  <input
+                    ref={timeRef}
+                    type="text"
+                    inputMode="numeric"
+                    value={feedbackTime}
+                    placeholder="MM:SS"
+                    maxLength={5}
+                    onChange={handleFeedbackTimeChange}
+                    aria-label="피드백 시간"
+                    aria-describedby="audio-feedback-play-guide"
+                    disabled={isFeedbackSubmitting}
+                  />
+                  <textarea
+                    ref={textRef}
+                    rows={1}
+                    value={feedbackText}
+                    placeholder="피드백 남기기"
+                    onChange={handleFeedbackTextChange}
+                    aria-label="피드백 내용"
+                    disabled={isFeedbackSubmitting}
+                  />
+                  <button
+                    type="submit"
+                    className={styles.send}
+                    disabled={isFeedbackSubmitting}
+                    aria-label="구간 피드백 등록"
+                    aria-busy={isFeedbackSubmitting}
+                  >
+                    {isFeedbackSubmitting ? '…' : <img src={commentSendIcon} alt="" />}
+                  </button>
                 </div>
-              </div>
-            ) : (
-              <div className={styles.audioDetailEmpty}>
-                등록된 오디오가 없습니다.
-              </div>
-            )}
-          </div>
+                {feedbackErrorMessage && (
+                  <p className={styles.error} role="alert">{feedbackErrorMessage}</p>
+                )}
+              </form>
+            </>
+          ) : (
+            <p className={styles.empty}>등록된 오디오가 없습니다.</p>
+          )}
         </div>
       </ModalPortal>
 

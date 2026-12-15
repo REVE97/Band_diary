@@ -1,23 +1,22 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getLoginUser } from '@/entities/session'
 import type { Content } from '@/pages/home/model/types'
 import type { Id, YoutubeChapterRow } from '@/shared/api/database.types'
+import supabase from '@/shared/api/supabase'
+import chevronIcon from '@/shared/assets/images/chevron-right.svg'
+import closeIcon from '@/shared/assets/images/close.svg'
+import trashIcon from '@/shared/assets/images/trash.svg'
 import { errorDetails } from '@/shared/lib/error'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { formatDate } from '@/shared/lib/format'
+import ModalPortal from '@/shared/ui/ModalPortal'
+import PlaceResultModal from '@/shared/ui/PlaceResultModal'
+import useToast from '@/shared/ui/useToast'
+import styles from './YoutubeDetailModal.module.css'
+
 type Props = {
   content: Content
   onClose: () => void
 }
-
-import ModalPortal from '@/shared/ui/ModalPortal'
-import PlaceResultModal from '@/shared/ui/PlaceResultModal'
-import useToast from '@/shared/ui/useToast'
-
-import supabase from '@/shared/api/supabase'
-import { formatDate } from '@/shared/lib/format'
-
-import styles from '@/pages/home/ui/YoutubeDetailModal.module.css'
-import playbackSpeedIcon from '@/shared/assets/images/playback-speed.svg'
-import practiceLoopIcon from '@/shared/assets/images/practice-loop.svg'
 
 const PLAYBACK_RATES = [0.75, 1, 1.25]
 const YOUTUBE_IFRAME_API_URL = 'https://www.youtube.com/iframe_api'
@@ -117,6 +116,12 @@ function YoutubeDetailModal({ content, onClose }: Props) {
   const { showToast } = useToast()
   const youtubePlayerHostRef = useRef<HTMLDivElement | null>(null)
   const youtubePlayerRef = useRef<YT.Player | null>(null)
+  const isSeekingRef = useRef(false)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  const addedStartRef = useRef<number | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
   const youtubeContent = content.youtubeContent
   const videoId = youtubeContent?.video_id || ''
 
@@ -160,6 +165,15 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     navigationChapters[activeChapterIndex] || navigationChapters[0]
   const activeChapterStart = Number(activeChapter?.start_time_seconds) || 0
   const activeChapterEnd = Number(activeChapter?.end_time_seconds) || duration
+  const canPlay = isPlayerReady && !playerErrorMessage
+  const chapterBoundaries = useMemo(() => {
+    const points = chapters.flatMap(chapter => [
+      Number(chapter.start_time_seconds),
+      Number(chapter.end_time_seconds),
+    ])
+    return [...new Set(points)].filter(point => point > 0 && point < duration)
+  }, [chapters, duration])
+
   const currentProgress = duration
     ? Math.min(Math.max((currentTime / duration) * 100, 0), 100)
     : 0
@@ -271,7 +285,7 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     const updatePlaybackState = () => {
       const player = youtubePlayerRef.current
 
-      if (!player?.getCurrentTime) return
+      if (!player?.getCurrentTime || isSeekingRef.current) return
 
       try {
         const nextTime = Number(player.getCurrentTime()) || 0
@@ -304,6 +318,12 @@ function YoutubeDetailModal({ content, onClose }: Props) {
           return
         }
 
+        setCurrentTime(nextTime)
+        // 종료 지점과 다음 곡의 시작이 같아도 멈춘 구간을 그대로 표시합니다.
+        if (nextTime === activeChapterEnd && player.getPlayerState() === window.YT.PlayerState.PAUSED) {
+          return
+        }
+
         let nextActiveChapterIndex = 0
 
         navigationChapters.forEach((chapter, index) => {
@@ -312,7 +332,6 @@ function YoutubeDetailModal({ content, onClose }: Props) {
           }
         })
 
-        setCurrentTime(nextTime)
         setActiveChapterIndex(nextActiveChapterIndex)
       } catch (caught) {
         const error = errorDetails(caught)
@@ -320,7 +339,6 @@ function YoutubeDetailModal({ content, onClose }: Props) {
       }
     }
 
-    updatePlaybackState()
     const playbackTimer = window.setInterval(updatePlaybackState, 200)
 
     return () => {
@@ -335,6 +353,27 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     isPlayerReady,
     navigationChapters,
   ])
+
+  useLayoutEffect(() => {
+    if (isEditing) {
+      titleRef.current?.focus()
+      titleRef.current?.form?.scrollIntoView({ block: 'nearest' })
+    } else if (addedStartRef.current !== null) {
+      const button = listRef.current?.querySelector<HTMLButtonElement>(
+        `button[data-start="${addedStartRef.current}"]`
+      )
+      addedStartRef.current = null
+      button?.focus({ preventScroll: true })
+      button?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [isEditing])
+
+  const toggleEditor = () => {
+    if (isChapterSubmitting) return
+    setChapterFormErrorMessage('')
+    setIsEditing(!isEditing)
+    if (isEditing) addButtonRef.current?.focus()
+  }
 
   const seekYoutube = (time: number, shouldPlay = false) => {
     const player = youtubePlayerRef.current
@@ -359,19 +398,19 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     if (shouldPlay) player.playVideo()
   }
 
-  const handleTimelineSelect = (event: React.MouseEvent<HTMLElement>) => {
-    const timelineBounds = event.currentTarget.getBoundingClientRect()
+  const handleTimelineSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const time = event.currentTarget.valueAsNumber
+    if (isSeekingRef.current) {
+      // 드래그 중에는 시간만 미리 표시하고, 놓을 때 한 번만 영상을 이동합니다.
+      setCurrentTime(time)
+      return
+    }
+    seekTimeline(time)
+  }
 
-    if (!timelineBounds.width || !duration || !isPlayerReady) return
-
-    const selectedRatio = Math.min(
-      Math.max((event.clientX - timelineBounds.left) / timelineBounds.width, 0),
-      1
-    )
-    const playerState = youtubePlayerRef.current?.getPlayerState?.()
-    const shouldPlay = playerState === window.YT?.PlayerState?.PLAYING
-
-    seekYoutube(duration * selectedRatio, shouldPlay)
+  const seekTimeline = (time: number) => {
+    const playing = youtubePlayerRef.current?.getPlayerState() === window.YT.PlayerState.PLAYING
+    seekYoutube(time, playing)
   }
 
   const handleChapterSelect = (chapterIndex: number) => {
@@ -386,7 +425,7 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     seekYoutube(Number(chapter.start_time_seconds) || 0)
   }
 
-  const handlePlaybackRateSelect = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handlePlaybackRateSelect = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const nextPlaybackRate = Number(event.target.value)
 
     youtubePlayerRef.current?.setPlaybackRate?.(nextPlaybackRate)
@@ -431,23 +470,24 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     seekYoutube(activeChapterStart, true)
   }
 
-  const handleChapterTitleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChapterTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setChapterTitle(event.target.value)
     setChapterFormErrorMessage('')
   }
 
-  const handleChapterStartTimeChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChapterStartTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setChapterStartTime(formatChapterTimeInput(event.target.value))
     setChapterFormErrorMessage('')
   }
 
-  const handleChapterEndTimeChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChapterEndTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setChapterEndTime(formatChapterTimeInput(event.target.value))
     setChapterFormErrorMessage('')
   }
 
   const handleAddChapter = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (isChapterSubmitting || !canPlay) return
 
     if (!youtubeContent?.id) {
       setChapterFormErrorMessage('유튜브 데이터를 찾을 수 없습니다.')
@@ -548,6 +588,8 @@ function YoutubeDetailModal({ content, onClose }: Props) {
     }
 
     setChapters(data || [])
+    addedStartRef.current = startTimeInSeconds
+    setIsEditing(false)
     setChapterTitle('')
     setChapterStartTime('')
     setChapterEndTime('')
@@ -569,7 +611,7 @@ function YoutubeDetailModal({ content, onClose }: Props) {
   }
 
   const handleDeleteChapter = async () => {
-    if (!isAdmin || !deleteChapterTarget || !youtubeContent?.id) return
+    if (!isAdmin || !deleteChapterTarget || !youtubeContent?.id || deletingChapterId !== null) return
 
     setDeletingChapterId(deleteChapterTarget.id)
     setChapterErrorMessage('')
@@ -604,297 +646,229 @@ function YoutubeDetailModal({ content, onClose }: Props) {
 
   return (
     <>
-      <ModalPortal onEscapeKey={onClose}>
+      <ModalPortal placement="bottom" onEscapeKey={isEditing ? toggleEditor : onClose}>
         <div
-          className={styles.youtubeDetailCard}
+          className={styles.sheet}
+          data-editing={isEditing}
           role="dialog"
           aria-modal="true"
           aria-labelledby="youtube-detail-title"
         >
-          {/* 유튜브 상세 헤더 */}
-          <header className={styles.youtubeDetailHeader}>
-            <div className={styles.youtubeDetailHeading}>
+          <header className={styles.header}>
+            <div>
               <h2 id="youtube-detail-title">{content.title}</h2>
               <time>{formatDate(content.created_at)}</time>
             </div>
-
-            <button
-              type="button"
-              className={styles.youtubeDetailClose}
-              onClick={onClose}
-              aria-label="유튜브 상세 모달 닫기"
-            >
-              <span className={styles.closeIcon} aria-hidden="true" />
+            <button type="button" className={styles.close} onClick={onClose} aria-label="유튜브 상세 모달 닫기">
+              <img src={closeIcon} alt="" />
             </button>
           </header>
 
           {videoId ? (
             <>
-              {/* 유튜브 IFrame Player API가 이 영역을 플레이어로 교체합니다. */}
-              <section className={styles.youtubePlayerSection}>
-                <div ref={youtubePlayerHostRef} />
+              <section className={styles.player} aria-label="유튜브 플레이어">
+                <div className={styles.screen}>
+                  <div ref={youtubePlayerHostRef} />
+                </div>
+                {playerErrorMessage && <p className={styles.error} role="alert">{playerErrorMessage}</p>}
+
+                <div className={styles.readout}>
+                  <strong>{activeChapter.title}</strong>
+                  <span className={styles.clock}>
+                    <time>{formatYoutubeTime(currentTime)}</time>
+                    {' / '}
+                    <time>{formatYoutubeTime(duration)}</time>
+                  </span>
+                </div>
+                <div className={styles.timeline} style={{ '--progress': `${currentProgress}%` }}>
+                  <div className={styles.track} aria-hidden="true">
+                    <span className={styles.progress} />
+                    {chapters.length > 0 && (
+                      <span
+                        className={styles.range}
+                        style={{
+                          left: `${activeChapterStartPercent}%`,
+                          width: `${Math.max(activeChapterEndPercent - activeChapterStartPercent, 0)}%`,
+                        }}
+                      />
+                    )}
+                    {chapterBoundaries.map(point => (
+                      <span
+                        key={point}
+                        className={styles.marker}
+                        style={{ left: `${point / duration * 100}%` }}
+                      />
+                    ))}
+                  </div>
+                  <span className={styles.needle} aria-hidden="true" />
+                  <input
+                    type="range"
+                    min="0"
+                    max={duration || 1}
+                    step="0.1"
+                    disabled={!canPlay || !duration}
+                    value={currentTime}
+                    onChange={handleTimelineSelect}
+                    onPointerDown={event => {
+                      if (!event.isPrimary || event.button !== 0) return
+                      event.currentTarget.setPointerCapture(event.pointerId)
+                      isSeekingRef.current = true
+                    }}
+                    onPointerUp={event => {
+                      if (!event.isPrimary || !isSeekingRef.current) return
+                      isSeekingRef.current = false
+                      seekTimeline(event.currentTarget.valueAsNumber)
+                    }}
+                    onLostPointerCapture={() => { isSeekingRef.current = false }}
+                    aria-label="유튜브 재생 위치"
+                    aria-valuetext={`${formatYoutubeTime(currentTime)} / ${formatYoutubeTime(duration)}`}
+                  />
+                </div>
               </section>
 
-              {playerErrorMessage && (
-                <p className={styles.youtubeChapterError}>
-                  {playerErrorMessage}
-                </p>
-              )}
-
-              <div className={styles.youtubeTimelineSection}>
-                <button
-                  type="button"
-                  className={styles.youtubeTimelineRail}
-                  onClick={handleTimelineSelect}
-                  aria-label="유튜브 타임라인에서 재생 위치 선택"
-                  disabled={!isPlayerReady || !duration}
-                >
-                  {youtubeContent?.thumbnail_url && (
-                    <img
-                      className={styles.youtubeTimelineThumbnail}
-                      src={youtubeContent.thumbnail_url}
-                      alt=""
-                      aria-hidden="true"
-                    />
-                  )}
-
-                  {chapters.length > 0 && (
-                    <span
-                      className={styles.youtubeActiveChapterRange}
-                      style={{
-                        left: `${activeChapterStartPercent}%`,
-                        width: `${Math.max(
-                          activeChapterEndPercent - activeChapterStartPercent,
-                          0
-                        )}%`,
-                      }}
-                      aria-hidden="true"
-                    />
-                  )}
-
-                  {navigationChapters.slice(1).map((chapter) => (
-                    <span
-                      key={`marker-${chapter.id}`}
-                      className={styles.youtubeChapterMarker}
-                      style={{
-                        left: `${duration
-                          ? Math.min(
-                            (Number(chapter.start_time_seconds) / duration) *
-                            100,
-                            100
-                          )
-                          : 0}%`,
-                      }}
-                      aria-hidden="true"
-                    />
-                  ))}
-
-                  <span
-                    className={styles.youtubeTimelineProgress}
-                    style={{ width: `${currentProgress}%` }}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={styles.youtubeTimelinePlayhead}
-                    style={{ left: `${currentProgress}%` }}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                <div className={styles.youtubeTimelineTimes} aria-hidden="true">
-                  <time>{formatYoutubeTime(currentTime)}</time>
-                  <time>{formatYoutubeTime(duration)}</time>
-                </div>
-              </div>
-
-              <section
-                className={styles.youtubeChapterSection}
-                aria-label="곡 구간"
-              >
-                <div className={styles.youtubePracticePanel}>
+              {!isEditing && (
+                <div className={styles.practice} role="group" aria-label="선택 구간 연습">
                   <button
                     type="button"
-                    className={
-                      isChapterLooping
-                        ? styles.youtubeLoopButtonActive
-                        : styles.youtubeLoopButton
-                    }
                     onClick={handleChapterLoopToggle}
                     aria-pressed={isChapterLooping}
-                    disabled={
-                      !isPlayerReady ||
-                      activeChapterEnd <= activeChapterStart
-                    }
+                    disabled={!canPlay || activeChapterEnd <= activeChapterStart}
                   >
-                    <img src={practiceLoopIcon} alt="" aria-hidden="true" />
-                    <span>
-                      {isChapterLooping ? '구간 반복 ON' : '구간 반복'}
-                    </span>
+                    <span className={styles.loopIcon} aria-hidden="true" />
+                    {isChapterLooping ? '반복 중' : '구간 반복'}
                   </button>
-
-                  <label className={styles.youtubeSpeedControl}>
-                    <img src={playbackSpeedIcon} alt="" aria-hidden="true" />
-                    <select
-                      value={playbackRate}
-                      onChange={handlePlaybackRateSelect}
-                      aria-label="재생 속도"
-                      disabled={!isPlayerReady}
-                    >
-                      {PLAYBACK_RATES.map((rate) => (
-                        <option key={rate} value={rate}>
-                          {rate}×
-                        </option>
+                  <label className={styles.speed}>
+                    <select disabled={!canPlay} value={playbackRate} onChange={handlePlaybackRateSelect} aria-label="재생 속도">
+                      {PLAYBACK_RATES.map(rate => (
+                        <option key={rate} value={rate}>{rate}×</option>
                       ))}
                     </select>
+                    <img src={chevronIcon} alt="" />
                   </label>
-
                   <button
                     type="button"
-                    className={styles.youtubeChapterTestButton}
                     onClick={handleChapterTest}
                     aria-pressed={isChapterTesting}
-                    disabled={
-                      !isPlayerReady ||
-                      activeChapterEnd <= activeChapterStart
-                    }
+                    disabled={!canPlay || activeChapterEnd <= activeChapterStart}
                   >
-                    {isChapterTesting ? '■ 재생 중지' : '▶ 구간 재생'}
+                    <span className={styles.runIcon} aria-hidden="true" />
+                    {isChapterTesting ? '재생 중지' : '구간 재생'}
+                  </button>
+                </div>
+              )}
+
+              <section className={styles.chapters} aria-labelledby="youtube-chapter-heading">
+                <div className={styles.heading}>
+                  <h3 id="youtube-chapter-heading">
+                    {isEditing ? '구간 추가' : '곡 구간'}
+                    {!isEditing && chapters.length > 0 && <span> {chapters.length}</span>}
+                  </h3>
+                  <button
+                    ref={addButtonRef}
+                    type="button"
+                    className={styles.add}
+                    aria-expanded={isEditing}
+                    aria-controls="youtube-chapter-body"
+                    onClick={toggleEditor}
+                    disabled={isChapterSubmitting}
+                  >
+                    {!isEditing && <span className={styles.plus} aria-hidden="true" />}
+                    {isEditing ? '취소' : '구간 추가'}
                   </button>
                 </div>
 
-                <div className={styles.youtubeChapterList}>
-                  {navigationChapters.map((chapter, index) => (
-                    <div
-                      key={chapter.id}
-                      className={styles.youtubeChapterItem}
-                    >
-                      <button
-                        type="button"
-                        className={
-                          index === activeChapterIndex
-                            ? styles.youtubeChapterActive
-                            : styles.youtubeChapterButton
-                        }
-                        onClick={() => handleChapterSelect(index)}
-                        aria-current={
-                          index === activeChapterIndex ? 'true' : undefined
-                        }
-                        disabled={!isPlayerReady}
-                      >
-                        <strong>{chapter.title}</strong>
-                        <time>
-                          {formatYoutubeTime(
-                            Number(chapter.start_time_seconds)
-                          ) +
-                            '–' +
-                            formatYoutubeTime(
-                              Number(chapter.end_time_seconds)
-                            )}
-                        </time>
-                      </button>
-
-                      {isAdmin && chapter.id !== 'whole-youtube' && (
-                        <button
-                          type="button"
-                          className={styles.youtubeChapterDeleteButton}
-                          onClick={() => handleOpenChapterDeleteModal(chapter)}
-                          disabled={deletingChapterId === chapter.id}
-                          aria-label={`${chapter.title} 곡 구간 삭제`}
-                        >
-                          {deletingChapterId === chapter.id ? '...' : '삭제'}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {chapterErrorMessage && (
-                  <p className={styles.youtubeChapterError}>
-                    {chapterErrorMessage}
-                  </p>
-                )}
-
-                <form
-                  className={styles.youtubeChapterForm}
-                  onSubmit={handleAddChapter}
-                >
-                  <div className={styles.youtubeChapterInputPanel}>
-                    <div className={styles.youtubeChapterField}>
-                      <label htmlFor="youtube-chapter-title">구간 제목</label>
-                      <input
-                        id="youtube-chapter-title"
-                        type="text"
-                        value={chapterTitle}
-                        placeholder="예: 후렴 반복 연습"
-                        maxLength={100}
-                        onChange={handleChapterTitleChange}
-                      />
-                    </div>
-
-                    <div className={styles.youtubeChapterTimeFields}>
-                      <div className={styles.youtubeChapterField}>
-                        <label htmlFor="youtube-chapter-start-time">
+                <div id="youtube-chapter-body" className={styles.body} key={isEditing ? 'editor' : 'list'}>
+                  {isEditing ? (
+                    <form className={styles.editor} onSubmit={handleAddChapter}>
+                      <label>
+                        구간 제목
+                        <input
+                          id="youtube-chapter-title"
+                          ref={titleRef}
+                          type="text"
+                          value={chapterTitle}
+                          placeholder="예) 마지막 후렴"
+                          maxLength={100}
+                          onChange={handleChapterTitleChange}
+                          disabled={isChapterSubmitting}
+                        />
+                      </label>
+                      <div className={styles.fields}>
+                        <label>
                           시작 시간
+                          <input
+                            inputMode="numeric"
+                            id="youtube-chapter-start-time"
+                            value={chapterStartTime}
+                            placeholder="MM:SS"
+                            maxLength={5}
+                            onChange={handleChapterStartTimeChange}
+                            disabled={isChapterSubmitting}
+                          />
                         </label>
-                        <input
-                          id="youtube-chapter-start-time"
-                          type="text"
-                          inputMode="numeric"
-                          value={chapterStartTime}
-                          placeholder="예: 01:30"
-                          maxLength={5}
-                          onChange={handleChapterStartTimeChange}
-                        />
-                      </div>
-
-                      <span
-                        className={styles.youtubeChapterTimeDirection}
-                        aria-hidden="true"
-                      >
-                        →
-                      </span>
-
-                      <div className={styles.youtubeChapterField}>
-                        <label htmlFor="youtube-chapter-end-time">
+                        <label>
                           종료 시간
+                          <input
+                            inputMode="numeric"
+                            id="youtube-chapter-end-time"
+                            value={chapterEndTime}
+                            placeholder="MM:SS"
+                            maxLength={5}
+                            onChange={handleChapterEndTimeChange}
+                            disabled={isChapterSubmitting}
+                          />
                         </label>
-                        <input
-                          id="youtube-chapter-end-time"
-                          type="text"
-                          inputMode="numeric"
-                          value={chapterEndTime}
-                          placeholder="예: 02:05"
-                          maxLength={5}
-                          onChange={handleChapterEndTimeChange}
-                        />
                       </div>
-                    </div>
-
-                    <p className={styles.youtubeChapterInputGuide}>
-                      MM:SS 형식으로 직접 입력해주세요.
-                    </p>
-
-                    <button
-                      type="submit"
-                      className={styles.youtubeChapterSubmitButton}
-                      disabled={isChapterSubmitting || !isPlayerReady}
-                    >
-                      {isChapterSubmitting ? '등록 중...' : '구간 추가'}
-                    </button>
-                  </div>
-
-                  {chapterFormErrorMessage && (
-                    <p className={styles.youtubeChapterFormError}>
-                      {chapterFormErrorMessage}
-                    </p>
+                      {chapterFormErrorMessage ? (
+                        <p className={styles.error} role="alert">{chapterFormErrorMessage}</p>
+                      ) : (
+                        <p>숫자 네 자리를 입력하면 0130이 01:30으로 바뀝니다.</p>
+                      )}
+                      <button type="submit" disabled={isChapterSubmitting || !canPlay}>
+                        {isChapterSubmitting ? '등록 중…' : '구간 추가'}
+                      </button>
+                    </form>
+                  ) : (
+                    <ol className={styles.list} ref={listRef}>
+                      {navigationChapters.map((chapter, index) => (
+                        <li key={chapter.id} data-selected={chapter.id === activeChapter.id}>
+                          <button
+                            type="button"
+                            className={styles.chapter}
+                            disabled={!canPlay}
+                            data-start={chapter.start_time_seconds}
+                            onClick={() => handleChapterSelect(index)}
+                            aria-current={chapter.id === activeChapter.id ? 'true' : undefined}
+                          >
+                            <span className={styles.number}>{String(index + 1).padStart(2, '0')}</span>
+                            <span>{chapter.title}</span>
+                            <time>
+                              {formatYoutubeTime(Number(chapter.start_time_seconds))}
+                              {' – '}
+                              {formatYoutubeTime(Number(chapter.end_time_seconds))}
+                            </time>
+                          </button>
+                          {isAdmin && chapter.id !== 'whole-youtube' && (
+                            <button
+                              type="button"
+                              className={styles.remove}
+                              onClick={() => handleOpenChapterDeleteModal(chapter)}
+                              disabled={deletingChapterId === chapter.id}
+                              aria-label={`${chapter.title} 곡 구간 삭제`}
+                            >
+                              <img src={trashIcon} alt="" />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
                   )}
-                </form>
+                  {chapterErrorMessage && <p className={styles.error} role="alert">{chapterErrorMessage}</p>}
+                </div>
               </section>
             </>
           ) : (
-            <div className={styles.youtubeDetailEmpty}>
-              재생할 유튜브 영상을 찾을 수 없습니다.
-            </div>
+            <p className={styles.empty}>재생할 유튜브 영상을 찾을 수 없습니다.</p>
           )}
         </div>
       </ModalPortal>

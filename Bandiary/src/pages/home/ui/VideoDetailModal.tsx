@@ -1,24 +1,25 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getLoginUser } from '@/entities/session'
 import type { Content } from '@/pages/home/model/types'
 import type { Id, VideoChapterRow } from '@/shared/api/database.types'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import supabase from '@/shared/api/supabase'
+import playIcon from '@/shared/assets/images/audio-play.svg'
+import pauseIcon from '@/shared/assets/images/audio-pause.svg'
+import chevronIcon from '@/shared/assets/images/chevron-right.svg'
+import closeIcon from '@/shared/assets/images/close.svg'
+import seekBackward10Icon from '@/shared/assets/images/seek-backward-10.svg'
+import seekForward10Icon from '@/shared/assets/images/seek-forward-10.svg'
+import trashIcon from '@/shared/assets/images/trash.svg'
+import { formatDate } from '@/shared/lib/format'
+import ModalPortal from '@/shared/ui/ModalPortal'
+import PlaceResultModal from '@/shared/ui/PlaceResultModal'
+import useToast from '@/shared/ui/useToast'
+import styles from './VideoDetailModal.module.css'
+
 type Props = {
   content: Content
   onClose: () => void
 }
-
-import ModalPortal from '@/shared/ui/ModalPortal'
-import PlaceResultModal from '@/shared/ui/PlaceResultModal'
-import useToast from '@/shared/ui/useToast'
-
-import supabase from '@/shared/api/supabase'
-import { formatDate } from '@/shared/lib/format'
-
-import styles from '@/pages/home/ui/VideoDetailModal.module.css'
-import playbackSpeedIcon from '@/shared/assets/images/playback-speed.svg'
-import practiceLoopIcon from '@/shared/assets/images/practice-loop.svg'
-import seekBackward10Icon from '@/shared/assets/images/seek-backward-10.svg'
-import seekForward10Icon from '@/shared/assets/images/seek-forward-10.svg'
 
 const THUMBNAIL_COUNT = 5
 const PLAYBACK_RATES = [0.75, 1, 1.25]
@@ -87,22 +88,26 @@ const waitForVideoEvent = (video: HTMLVideoElement, eventName: string) =>
     const cleanup = () => {
       video.removeEventListener(eventName, handleEvent)
       video.removeEventListener('error', handleError)
+      video.removeEventListener('abort', handleError)
     }
 
     video.addEventListener(eventName, handleEvent, { once: true })
     video.addEventListener('error', handleError, { once: true })
+    video.addEventListener('abort', handleError, { once: true })
   })
 
-const createVideoThumbnails = async (fileUrl: string, knownDuration: number) => {
-  const video = document.createElement('video')
-
+const createVideoThumbnails = async (
+  video: HTMLVideoElement,
+  fileUrl: string,
+  knownDuration: number,
+) => {
   video.crossOrigin = 'anonymous'
   video.muted = true
   video.preload = 'auto'
   video.src = fileUrl
 
-  if (video.readyState < 1) {
-    await waitForVideoEvent(video, 'loadedmetadata')
+  if (video.readyState < 2) {
+    await waitForVideoEvent(video, 'loadeddata')
   }
 
   const duration =
@@ -136,16 +141,20 @@ const createVideoThumbnails = async (fileUrl: string, knownDuration: number) => 
     thumbnails.push(canvas.toDataURL('image/jpeg', 0.72))
   }
 
-  video.removeAttribute('src')
-  video.load()
-
   return thumbnails
 }
 
 function VideoDetailModal({ content, onClose }: Props) {
   const { showToast } = useToast()
   const videoPlayerRef = useRef<HTMLVideoElement | null>(null)
-  const videoPlayerSectionRef = useRef<HTMLDivElement | null>(null)
+  const videoPlayerSectionRef = useRef<HTMLElement>(null)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  const addedStartRef = useRef<number | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [playerError, setPlayerError] = useState('')
   const videoFiles = Array.isArray(content.videoFiles)
     ? [...content.videoFiles].sort(
       (firstVideo, secondVideo) =>
@@ -238,7 +247,14 @@ function VideoDetailModal({ content, onClose }: Props) {
 
     let isCancelled = false
 
+    const preview = document.createElement('video')
+    const release = () => {
+      if (!preview.hasAttribute('src')) return
+      preview.removeAttribute('src')
+      preview.load()
+    }
     void createVideoThumbnails(
+      preview,
       activeVideo.file_url,
       Number(activeVideo.duration)
     )
@@ -246,14 +262,45 @@ function VideoDetailModal({ content, onClose }: Props) {
         if (!isCancelled) setThumbnails(nextThumbnails)
       })
       .catch((error) => {
+        if (isCancelled) return
         console.warn('비디오 탐색 썸네일 생성 실패:', error)
-        if (!isCancelled) setThumbnails([])
+        setThumbnails([])
       })
+      .finally(release)
 
     return () => {
       isCancelled = true
+      release()
     }
   }, [activeVideo?.duration, activeVideo?.file_url])
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === videoPlayerSectionRef.current)
+    }
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (isEditing) {
+      titleRef.current?.focus()
+    } else if (addedStartRef.current !== null) {
+      const button = listRef.current?.querySelector<HTMLButtonElement>(
+        `button[data-start="${addedStartRef.current}"]`
+      )
+      addedStartRef.current = null
+      button?.focus({ preventScroll: true })
+      button?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [isEditing])
+
+  const toggleEditor = () => {
+    if (isChapterSubmitting) return
+    setChapterFormErrorMessage('')
+    setIsEditing(!isEditing)
+    if (isEditing) addButtonRef.current?.focus()
+  }
 
   const seekVideo = (time: number, shouldPlay = false) => {
     const player = videoPlayerRef.current
@@ -316,15 +363,16 @@ function VideoDetailModal({ content, onClose }: Props) {
       return
     }
 
-    let nextActiveChapterIndex = 0
+    setCurrentTime(nextTime)
+    // 구간 재생 직후 종료 시점이 다음 곡의 시작과 같아도 선택을 유지합니다.
+    if (player.paused && nextTime === activeChapterEnd) return
 
+    let nextActiveChapterIndex = 0
     navigationChapters.forEach((chapter, index) => {
       if (nextTime >= Number(chapter.start_time_seconds || 0)) {
         nextActiveChapterIndex = index
       }
     })
-
-    setCurrentTime(nextTime)
     setActiveChapterIndex(nextActiveChapterIndex)
   }
 
@@ -359,21 +407,11 @@ function VideoDetailModal({ content, onClose }: Props) {
     seekVideo(player.currentTime + seconds, !player.paused)
   }
 
-  const handleTimelineSelect = (event: React.MouseEvent<HTMLElement>) => {
-    const timelineBounds = event.currentTarget.getBoundingClientRect()
-
-    if (!timelineBounds.width || !duration) return
-
-    const selectedRatio = Math.min(
-      Math.max((event.clientX - timelineBounds.left) / timelineBounds.width, 0),
-      1
-    )
-    const player = videoPlayerRef.current
-
-    seekVideo(duration * selectedRatio, player ? !player.paused : false)
+  const handleTimelineSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    seekVideo(event.currentTarget.valueAsNumber)
   }
 
-  const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const nextVolume = Number(event.target.value)
     const player = videoPlayerRef.current
 
@@ -381,7 +419,7 @@ function VideoDetailModal({ content, onClose }: Props) {
 
     player.volume = nextVolume
     player.muted = nextVolume === 0
-    setVolume(nextVolume)
+    if (nextVolume > 0) setVolume(nextVolume)
     setIsMuted(nextVolume === 0)
   }
 
@@ -392,26 +430,38 @@ function VideoDetailModal({ content, onClose }: Props) {
 
     const nextMuted = !player.muted
 
+    if (!nextMuted && player.volume === 0) player.volume = volume
     player.muted = nextMuted
     setIsMuted(nextMuted)
   }
 
-  const handleFullscreenToggle = () => {
-    const playerSection = videoPlayerSectionRef.current
+  const handleFullscreenToggle = async () => {
+    const section = videoPlayerSectionRef.current
+    if (!section) return
 
-    if (!playerSection) return
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen()
+      } else if (section.requestFullscreen) {
+        await section.requestFullscreen()
+      } else if (videoPlayerRef.current?.webkitEnterFullscreen) {
+        videoPlayerRef.current.webkitEnterFullscreen()
+      } else {
+        setPlayerError('이 브라우저에서는 전체 화면을 지원하지 않아요.')
+      }
+    } catch {
+      setPlayerError('전체 화면으로 전환하지 못했어요.')
+    }
+  }
 
+  const handleEscape = () => {
     if (document.fullscreenElement) {
-      void document.exitFullscreen?.()
-      return
+      void handleFullscreenToggle()
+    } else if (isEditing) {
+      toggleEditor()
+    } else {
+      onClose()
     }
-
-    if (playerSection.requestFullscreen) {
-      void playerSection.requestFullscreen()
-      return
-    }
-
-    videoPlayerRef.current?.webkitEnterFullscreen?.()
   }
 
   const handleChapterSelect = (chapterIndex: number) => {
@@ -434,7 +484,7 @@ function VideoDetailModal({ content, onClose }: Props) {
     setPlaybackRate(nextRate)
   }
 
-  const handlePlaybackRateSelect = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handlePlaybackRateSelect = (event: React.ChangeEvent<HTMLSelectElement>) => {
     handlePlaybackRateChange(Number(event.target.value))
   }
 
@@ -468,23 +518,24 @@ function VideoDetailModal({ content, onClose }: Props) {
     seekVideo(activeChapterStart, true)
   }
 
-  const handleChapterTitleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChapterTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setChapterTitle(event.target.value)
     setChapterFormErrorMessage('')
   }
 
-  const handleChapterStartTimeChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChapterStartTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setChapterStartTime(formatChapterTimeInput(event.target.value))
     setChapterFormErrorMessage('')
   }
 
-  const handleChapterEndTimeChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChapterEndTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setChapterEndTime(formatChapterTimeInput(event.target.value))
     setChapterFormErrorMessage('')
   }
 
   const handleAddChapter = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (isChapterSubmitting) return
 
     if (!activeVideo?.id) {
       setChapterFormErrorMessage('비디오 데이터를 찾을 수 없습니다.')
@@ -579,7 +630,13 @@ function VideoDetailModal({ content, onClose }: Props) {
       return
     }
 
-    setChapters(data || [])
+    const updated = data || []
+    setChapters(updated)
+    // 앞쪽에 구간을 추가해도 기존에 선택한 곡을 유지합니다.
+    const previousIndex = updated.findIndex(chapter => chapter.id === activeChapter.id)
+    setActiveChapterIndex(Math.max(0, previousIndex))
+    addedStartRef.current = startTimeInSeconds
+    setIsEditing(false)
     setChapterTitle('')
     setChapterStartTime('')
     setChapterEndTime('')
@@ -601,7 +658,7 @@ function VideoDetailModal({ content, onClose }: Props) {
   }
 
   const handleDeleteChapter = async () => {
-    if (!isAdmin || !deleteChapterTarget || !activeVideo?.id) return
+    if (!isAdmin || !deleteChapterTarget || !activeVideo?.id || deletingChapterId !== null) return
 
     setDeletingChapterId(deleteChapterTarget.id)
     setChapterErrorMessage('')
@@ -636,366 +693,287 @@ function VideoDetailModal({ content, onClose }: Props) {
 
   return (
     <>
-      <ModalPortal onEscapeKey={onClose}>
+      <ModalPortal placement="bottom" onEscapeKey={handleEscape}>
         <div
-          className={styles.videoDetailCard}
+          className={styles.sheet}
+          data-editing={isEditing}
           role="dialog"
           aria-modal="true"
           aria-labelledby="video-detail-title"
         >
-          <header className={styles.videoDetailHeader}>
-            <div className={styles.videoDetailHeading}>
+          <header className={styles.header}>
+            <div>
               <h2 id="video-detail-title">{content.title}</h2>
               <time>{formatDate(content.created_at)}</time>
             </div>
-
-            <button
-              type="button"
-              className={styles.videoDetailClose}
-              onClick={onClose}
-              aria-label="비디오 상세 모달 닫기"
-            >
-              <span className={styles.closeIcon} aria-hidden="true" />
+            <button type="button" className={styles.close} onClick={onClose} aria-label="비디오 상세 모달 닫기">
+              <img src={closeIcon} alt="" />
             </button>
           </header>
 
           {activeVideo?.file_url ? (
             <>
-              <section
-                ref={videoPlayerSectionRef}
-                className={styles.videoPlayerSection}
-              >
-                <video
-                  ref={videoPlayerRef}
-                  src={activeVideo.file_url}
-                  playsInline
-                  preload="metadata"
-                  onLoadedMetadata={handleMetadataLoaded}
-                  onTimeUpdate={handleTimeUpdate}
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
-                  onEnded={() => setIsPlaying(false)}
-                  onClick={handlePlaybackToggle}
-                >
-                  브라우저가 비디오 재생을 지원하지 않습니다.
-                </video>
-
-                <div className={styles.videoControlOverlay}>
-                  <div className={styles.videoTransportControls}>
-                    <button
-                      type="button"
-                      onClick={() => handleSeekBy(-10)}
-                      aria-label="10초 뒤로 이동"
-                    >
-                      <img src={seekBackward10Icon} alt="" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      className={styles.videoInlinePlayButton}
-                      onClick={handlePlaybackToggle}
-                      aria-label={isPlaying ? '비디오 일시정지' : '비디오 재생'}
-                    >
-                      <span aria-hidden="true">{isPlaying ? '❚❚' : '▶'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSeekBy(10)}
-                      aria-label="10초 앞으로 이동"
-                    >
-                      <img src={seekForward10Icon} alt="" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <div className={styles.videoControlFooter}>
-                    <time>
-                      {formatVideoTime(currentTime)} / {formatVideoTime(duration)}
-                    </time>
-
-                    <div className={styles.videoVolumeControl}>
-                      <button
-                        type="button"
-                        onClick={handleMuteToggle}
-                        aria-label={isMuted ? '음소거 해제' : '음소거'}
-                      >
-                        <span aria-hidden="true">
-                          {isMuted || volume === 0 ? '⌁' : '◖))'}
-                        </span>
-                      </button>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={isMuted ? 0 : volume}
-                        onChange={handleVolumeChange}
-                        aria-label="비디오 음량"
-                        style={{
-                          '--video-volume': `${(isMuted ? 0 : volume) * 100}%`,
-                        }}
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      className={styles.videoFullscreenButton}
-                      onClick={handleFullscreenToggle}
-                      aria-label="전체 화면으로 보기"
-                    >
-                      <span aria-hidden="true">⛶</span>
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              <div className={styles.videoTimelineSection}>
+              <section ref={videoPlayerSectionRef} className={styles.player} aria-label="영상 플레이어">
                 <button
                   type="button"
-                  className={styles.videoThumbnailRail}
-                  onClick={handleTimelineSelect}
-                  aria-label="비디오 타임라인에서 재생 위치 선택"
+                  className={styles.screen}
+                  onClick={handlePlaybackToggle}
+                  aria-label={isPlaying ? '영상 일시정지' : '영상 재생'}
                 >
-                  <span className={styles.videoThumbnailFilmstrip}>
-                    {thumbnailTimes.map((time, index) => (
-                      <span
-                        key={String(time) + '-' + index}
-                        className={styles.videoThumbnailImage}
-                      >
-                        {thumbnails[index] ? (
-                          <img src={thumbnails[index]} alt="" aria-hidden="true" />
-                        ) : (
-                          <span aria-hidden="true">▶</span>
-                        )}
+                  <video
+                    ref={videoPlayerRef}
+                    src={activeVideo.file_url}
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={handleMetadataLoaded}
+                    onTimeUpdate={handleTimeUpdate}
+                    onPlay={() => {
+                      setIsPlaying(true)
+                      setPlayerError('')
+                    }}
+                    onPause={() => setIsPlaying(false)}
+                    onEnded={() => setIsPlaying(false)}
+                    onError={() => setPlayerError('영상을 불러오지 못했어요.')}
+                  />
+                </button>
+
+                <div className={styles.timeline} style={{ '--progress': `${currentProgress}%` }}>
+                  <div className={styles.film} aria-hidden="true">
+                    {thumbnailTimes.map((_, index) => (
+                      <span key={index}>
+                        {thumbnails[index] && <img src={thumbnails[index]} alt="" />}
                       </span>
                     ))}
-                  </span>
-
+                  </div>
                   {chapters.length > 0 && (
                     <span
-                      className={styles.videoActiveChapterRange}
+                      className={styles.range}
                       style={{
                         left: `${activeChapterStartPercent}%`,
-                        width: `${Math.max(
-                          activeChapterEndPercent - activeChapterStartPercent,
-                          0
-                        )}%`,
+                        width: `${Math.max(activeChapterEndPercent - activeChapterStartPercent, 0)}%`,
                       }}
                       aria-hidden="true"
                     />
                   )}
-
-                  {navigationChapters.slice(1).map((chapter) => (
+                  {duration > 0 && chapters.slice(1).map(chapter => (
                     <span
-                      key={`marker-${chapter.id}`}
-                      className={styles.videoChapterMarker}
-                      style={{
-                        left: `${duration
-                          ? Math.min(
-                            (Number(chapter.start_time_seconds) / duration) * 100,
-                            100
-                          )
-                          : 0}%`,
-                      }}
+                      key={chapter.id}
+                      className={styles.marker}
+                      style={{ left: `${Math.min(100, chapter.start_time_seconds / duration * 100)}%` }}
                       aria-hidden="true"
                     />
                   ))}
-
-                  <span
-                    className={styles.videoTimelineProgress}
-                    style={{ width: `${currentProgress}%` }}
-                    aria-hidden="true"
+                  <span className={styles.progress} aria-hidden="true" />
+                  <span className={styles.needle} aria-hidden="true" />
+                  <input
+                    type="range"
+                    min="0"
+                    max={duration || 1}
+                    step="0.1"
+                    disabled={!duration}
+                    value={currentTime}
+                    onChange={handleTimelineSelect}
+                    aria-label="비디오 재생 위치"
+                    aria-valuetext={`${formatVideoTime(currentTime)} / ${formatVideoTime(duration)}`}
                   />
-                  <span
-                    className={styles.videoThumbnailPlayhead}
-                    style={{ left: `${currentProgress}%` }}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                <div className={styles.videoTimelineTimes} aria-hidden="true">
-                  <time>00:00</time>
-                  <time>{formatVideoTime(duration)}</time>
                 </div>
-              </div>
 
-              <section
-                className={styles.videoChapterSection}
-                aria-label="곡 구간"
-              >
-                <div className={styles.videoPracticePanel}>
+                <div className={styles.meta}>
+                  <span className={styles.clock}>
+                    <time>{formatVideoTime(currentTime)}</time> / <time>{formatVideoTime(duration)}</time>
+                  </span>
                   <button
                     type="button"
-                    className={
-                      isChapterLooping
-                        ? styles.videoLoopButtonActive
-                        : styles.videoLoopButton
-                    }
+                    onClick={handleMuteToggle}
+                    aria-label={isMuted ? '음소거 해제' : '음소거'}
+                    aria-pressed={isMuted}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 9h4l5-4v14l-5-4H3Z" />
+                      <path d={isMuted ? 'm16 10 5 5m0-5-5 5' : 'M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'} />
+                    </svg>
+                  </button>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={isMuted ? 0 : volume}
+                    onChange={handleVolumeChange}
+                    aria-label="비디오 음량"
+                    aria-valuetext={`${Math.round((isMuted ? 0 : volume) * 100)}%`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleFullscreenToggle}
+                    aria-label={isFullscreen ? '전체 화면 종료' : '전체 화면으로 보기'}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={isFullscreen
+                        ? 'M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5'
+                        : 'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4'} />
+                    </svg>
+                  </button>
+                </div>
+
+                <div className={styles.transport}>
+                  <button type="button" onClick={() => handleSeekBy(-10)} aria-label="10초 뒤로 이동">
+                    <img src={seekBackward10Icon} alt="" />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.play}
+                    onClick={handlePlaybackToggle}
+                    aria-label={isPlaying ? '비디오 일시정지' : '비디오 재생'}
+                  >
+                    <img src={isPlaying ? pauseIcon : playIcon} alt="" />
+                  </button>
+                  <button type="button" onClick={() => handleSeekBy(10)} aria-label="10초 앞으로 이동">
+                    <img src={seekForward10Icon} alt="" />
+                  </button>
+                </div>
+                {playerError && <p className={styles.error} role="alert">{playerError}</p>}
+              </section>
+
+              {!isEditing && (
+                <div className={styles.practice} role="group" aria-label="선택 구간 연습">
+                  <button
+                    type="button"
                     onClick={handleChapterLoopToggle}
                     aria-pressed={isChapterLooping}
                     disabled={activeChapterEnd <= activeChapterStart}
                   >
-                    <img src={practiceLoopIcon} alt="" aria-hidden="true" />
-                    <span>
-                      {isChapterLooping ? '구간 반복 ON' : '구간 반복'}
-                    </span>
+                    <span className={styles.loopIcon} aria-hidden="true" />
+                    {isChapterLooping ? '반복 중' : '구간 반복'}
                   </button>
-
-                  <label className={styles.videoSpeedControl}>
-                    <img src={playbackSpeedIcon} alt="" aria-hidden="true" />
-                    <span className={styles.visuallyHidden}>재생 속도</span>
-                    <select
-                      value={playbackRate}
-                      onChange={handlePlaybackRateSelect}
-                      aria-label="재생 속도"
-                    >
-                      {PLAYBACK_RATES.map((rate) => (
-                        <option key={rate} value={rate}>
-                          {rate}×
-                        </option>
+                  <label className={styles.speed}>
+                    <select value={playbackRate} onChange={handlePlaybackRateSelect} aria-label="재생 속도">
+                      {PLAYBACK_RATES.map(rate => (
+                        <option key={rate} value={rate}>{rate}×</option>
                       ))}
                     </select>
+                    <img src={chevronIcon} alt="" />
                   </label>
-
                   <button
                     type="button"
-                    className={styles.videoChapterTestButton}
                     onClick={handleChapterTest}
                     aria-pressed={isChapterTesting}
                     disabled={activeChapterEnd <= activeChapterStart}
                   >
-                    {isChapterTesting ? '■ 재생 중지' : '▶ 구간 재생'}
+                    <span className={styles.runIcon} aria-hidden="true" />
+                    {isChapterTesting ? '재생 중지' : '구간 재생'}
+                  </button>
+                </div>
+              )}
+
+              <section className={styles.chapters} aria-labelledby="chapter-title">
+                <div className={styles.heading}>
+                  <h3 id="chapter-title">
+                    {isEditing ? '구간 추가' : '곡 구간'}
+                    {!isEditing && chapters.length > 0 && <span> {chapters.length}</span>}
+                  </h3>
+                  <button
+                    ref={addButtonRef}
+                    type="button"
+                    className={styles.add}
+                    aria-expanded={isEditing}
+                    aria-controls="chapter-body"
+                    onClick={toggleEditor}
+                    disabled={isChapterSubmitting}
+                  >
+                    {!isEditing && <span className={styles.plus} aria-hidden="true" />}
+                    {isEditing ? '취소' : '구간 추가'}
                   </button>
                 </div>
 
-                <div className={styles.videoChapterList}>
-                  {navigationChapters.map((chapter, index) => (
-                    <div
-                      key={chapter.id}
-                      className={styles.videoChapterItem}
-                    >
-                      <button
-                        type="button"
-                        className={
-                          index === activeChapterIndex
-                            ? styles.videoChapterActive
-                            : styles.videoChapterButton
-                        }
-                        onClick={() => handleChapterSelect(index)}
-                        aria-current={
-                          index === activeChapterIndex ? 'true' : undefined
-                        }
-                      >
-                        <strong>{chapter.title}</strong>
-                        <time>
-                          {formatVideoTime(Number(chapter.start_time_seconds)) +
-                            '–' +
-                            formatVideoTime(Number(chapter.end_time_seconds))}
-                        </time>
-                      </button>
-
-                      {isAdmin && chapter.id !== 'whole-video' && (
-                        <button
-                          type="button"
-                          className={styles.videoChapterDeleteButton}
-                          onClick={() => handleOpenChapterDeleteModal(chapter)}
-                          disabled={deletingChapterId === chapter.id}
-                          aria-label={`${chapter.title} 곡 구간 삭제`}
-                        >
-                          {deletingChapterId === chapter.id ? '...' : '삭제'}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {chapterErrorMessage && (
-                  <p className={styles.videoChapterError}>
-                    {chapterErrorMessage}
-                  </p>
-                )}
-
-                <form
-                  className={styles.videoChapterForm}
-                  onSubmit={handleAddChapter}
-                >
-                  <div className={styles.videoChapterInputPanel}>
-                    <div className={styles.videoChapterField}>
-                      <label htmlFor="video-chapter-title">구간 제목</label>
-                      <input
-                        id="video-chapter-title"
-                        type="text"
-                        value={chapterTitle}
-                        placeholder="예: 후렴 반복 연습"
-                        maxLength={100}
-                        onChange={handleChapterTitleChange}
-                      />
-                    </div>
-
-                    <div className={styles.videoChapterTimeFields}>
-                      <div className={styles.videoChapterField}>
-                        <label htmlFor="video-chapter-start-time">
+                <div id="chapter-body" className={styles.body} key={isEditing ? 'editor' : 'list'}>
+                  {isEditing ? (
+                    <form className={styles.editor} onSubmit={handleAddChapter}>
+                      <label>
+                        구간 제목
+                        <input
+                          ref={titleRef}
+                          type="text"
+                          value={chapterTitle}
+                          placeholder="예) 마지막 후렴"
+                          maxLength={100}
+                          onChange={handleChapterTitleChange}
+                          disabled={isChapterSubmitting}
+                        />
+                      </label>
+                      <div className={styles.fields}>
+                        <label>
                           시작 시간
+                          <input
+                            inputMode="numeric"
+                            value={chapterStartTime}
+                            placeholder="MM:SS"
+                            maxLength={5}
+                            onChange={handleChapterStartTimeChange}
+                            disabled={isChapterSubmitting}
+                          />
                         </label>
-                        <input
-                          id="video-chapter-start-time"
-                          type="text"
-                          inputMode="numeric"
-                          value={chapterStartTime}
-                          placeholder="예: 01:30"
-                          maxLength={5}
-                          onChange={handleChapterStartTimeChange}
-                        />
-                      </div>
-
-                      <span
-                        className={styles.videoChapterTimeDirection}
-                        aria-hidden="true"
-                      >
-                        →
-                      </span>
-
-                      <div className={styles.videoChapterField}>
-                        <label htmlFor="video-chapter-end-time">
+                        <label>
                           종료 시간
+                          <input
+                            inputMode="numeric"
+                            value={chapterEndTime}
+                            placeholder="MM:SS"
+                            maxLength={5}
+                            onChange={handleChapterEndTimeChange}
+                            disabled={isChapterSubmitting}
+                          />
                         </label>
-                        <input
-                          id="video-chapter-end-time"
-                          type="text"
-                          inputMode="numeric"
-                          value={chapterEndTime}
-                          placeholder="예: 02:05"
-                          maxLength={5}
-                          onChange={handleChapterEndTimeChange}
-                        />
                       </div>
-                    </div>
-
-                    <p className={styles.videoChapterInputGuide}>
-                      MM:SS 형식으로 직접 입력해주세요.
-                    </p>
-
-                    <button
-                      type="submit"
-                      className={styles.videoChapterSubmitButton}
-                      disabled={isChapterSubmitting}
-                    >
-                      {isChapterSubmitting ? '등록 중...' : '구간 추가'}
-                    </button>
-                  </div>
-
-                  {chapterFormErrorMessage && (
-                    <p className={styles.videoChapterFormError}>
-                      {chapterFormErrorMessage}
-                    </p>
+                      {chapterFormErrorMessage ? (
+                        <p className={styles.error} role="alert">{chapterFormErrorMessage}</p>
+                      ) : (
+                        <p>숫자 네 자리를 입력하면 0130이 01:30으로 바뀝니다.</p>
+                      )}
+                      <button type="submit" disabled={isChapterSubmitting}>
+                        {isChapterSubmitting ? '등록 중…' : '구간 추가'}
+                      </button>
+                    </form>
+                  ) : (
+                    <ol className={styles.list} ref={listRef}>
+                      {navigationChapters.map((chapter, index) => (
+                        <li key={chapter.id} data-selected={chapter.id === activeChapter.id}>
+                          <button
+                            type="button"
+                            className={styles.chapter}
+                            data-start={chapter.start_time_seconds}
+                            onClick={() => handleChapterSelect(index)}
+                            aria-current={chapter.id === activeChapter.id ? 'true' : undefined}
+                          >
+                            <span className={styles.number}>{String(index + 1).padStart(2, '0')}</span>
+                            <span>{chapter.title}</span>
+                            <time>
+                              {formatVideoTime(Number(chapter.start_time_seconds))}
+                              {' – '}
+                              {formatVideoTime(Number(chapter.end_time_seconds))}
+                            </time>
+                          </button>
+                          {isAdmin && chapter.id !== 'whole-video' && (
+                            <button
+                              type="button"
+                              className={styles.remove}
+                              onClick={() => handleOpenChapterDeleteModal(chapter)}
+                              disabled={deletingChapterId === chapter.id}
+                              aria-label={`${chapter.title} 곡 구간 삭제`}
+                            >
+                              <img src={trashIcon} alt="" />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
                   )}
-                </form>
+                  {chapterErrorMessage && <p className={styles.error} role="alert">{chapterErrorMessage}</p>}
+                </div>
               </section>
             </>
           ) : (
-            <div className={styles.videoDetailEmpty}>
-              등록된 비디오가 없습니다.
-            </div>
+            <p className={styles.empty}>등록된 비디오가 없습니다.</p>
           )}
         </div>
       </ModalPortal>
