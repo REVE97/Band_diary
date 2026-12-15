@@ -1,369 +1,196 @@
 import type { NoticeRow } from '@/shared/api/database.types'
-import NoticeAddModal from '@/pages/notice/ui/NoticeAddModal'
-import NoticeDetailModal from '@/pages/notice/ui/NoticeDetailModal'
-import NoticeFilterTabs from '@/pages/notice/ui/NoticeFilterTabs'
-import styles from '@/pages/notice/ui/NoticePage.module.css'
-import addIcon from '@/shared/assets/images/add.svg'
-import filterIcon from '@/shared/assets/images/filter.svg'
-import importantIcon from '@/shared/assets/images/notice-important.svg'
-import searchIcon from '@/shared/assets/images/search.svg'
-import floatingAddButtonStyles from '@/shared/ui/FloatingAddButton.module.css'
 import { useNoticePage } from '../model/useNoticePage'
+import NoticeAddModal from './NoticeAddModal'
+import NoticeDate from './NoticeDate'
+import NoticeDetailModal from './NoticeDetailModal'
+import NoticeFilterTabs from './NoticeFilterTabs'
+import NoticeIcon from './NoticeIcon'
+import styles from './NoticePage.module.css'
 
 function NoticePage() {
   const {
-    searchInputRef,
-    searchToggleRef,
-    isSearchOpen,
-    isFilterOpen,
-    userId,
-    isAdmin,
-    loading,
-    errorMessage,
-    isAddModalOpen,
-    setIsAddModalOpen,
-    selectedNotice,
-    editingNotice,
-    setEditingNotice,
-    selectedType,
-    searchInput,
-    setSearchInput,
-    searchKeyword,
-    setSearchKeyword,
-    fetchNotices,
-    importantNotices,
-    noticeCounts,
-    filteredNormalNotices,
-    groupedNotices,
-    getNoticeTypeIcon,
-    formatDate,
-    handleToggleSearch,
-    handleCloseSearch,
-    handleToggleFilter,
-    handleSearch,
-    handleNoticeFilterChange,
-    openDetailModal,
-    closeDetailModal,
-    openEditModal,
-    cancelEditModal,
-    handleNoticeChanged,
-    handleNoticeUpdated,
+    searchInputRef, searchToggleRef, isSearchOpen, setIsSearchOpen, handleCloseSearch,
+    userId, isAdmin, loading, errorMessage, fetchNotices,
+    isAddModalOpen, setIsAddModalOpen, selectedNotice, editingNotice, setEditingNotice,
+    selectedType, setSelectedType, searchInput, setSearchInput, searchKeyword,
+    importantNotices, noticeCounts, filteredNormalNotices, groupedNotices,
+    openDetailModal, closeDetailModal, openEditModal, cancelEditModal,
   } = useNoticePage()
 
+  const hasFilter = selectedType !== '전체' || Boolean(searchKeyword)
+
+  const clearSearch = () => {
+    setSearchInput('')
+    const target = isSearchOpen ? searchInputRef : searchToggleRef
+    target.current?.focus({ preventScroll: true })
+  }
+
+  const renderRow = (notice: NoticeRow) => (
+    <button
+      key={notice.id}
+      type="button"
+      className={styles.row}
+      onClick={() => openDetailModal(notice)}
+    >
+      <strong>{notice.title}</strong>
+      {notice.important && (
+        <span className={styles.excerpt}>{notice.content.split('\n', 1)[0]}</span>
+      )}
+      <span className={styles.meta}>
+        <span className={styles.kind}>
+          <NoticeIcon name={notice.type === '메모' ? '메모' : '공지'} size={16} />
+          {notice.type}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span className={styles.author}>{notice.name || '-'}</span>
+        {notice.imageUrl && <NoticeIcon name="picture" size={16} />}
+        <NoticeDate value={notice.created_at} short={!notice.important} />
+      </span>
+    </button>
+  )
+
   return (
-    <div className={`${styles.page} ${styles.noticePage}`}>
-      {/* 로딩중 */}
-      {loading && (
-        <div className={styles.noticeStateBox}>
-          공지사항을 불러오는 중입니다.
-        </div>
-      )}
+    <div className={styles.page} lang="ko">
+      <div className={styles.heading}>
+        <h1>공지와 메모</h1>
+        <button type="button" className={styles.add} onClick={() => setIsAddModalOpen(true)}>
+          <NoticeIcon name="add" size={20} />
+          글쓰기
+        </button>
+      </div>
 
-      {/* 조회 오류 */}
+      {loading && <p className={styles.state} role="status">글을 불러오는 중입니다.</p>}
       {!loading && errorMessage && (
-        <div className={styles.noticeStateBox + " " + styles.error}>
-          <p>
-            {errorMessage}
-          </p>
-
-          <button
-            type="button"
-            onClick={fetchNotices}
-          >
-            재시도
-          </button>
+        <div className={styles.state} role="alert">
+          {errorMessage}
+          <button type="button" onClick={fetchNotices}>재시도</button>
         </div>
       )}
 
-      {/* 조회 완료 */}
       {!loading && !errorMessage && (
         <>
-
-          {/* 유형 및 제목 검색 */}
-          <section
-            className={styles.noticeControls}
-            aria-label="공지 검색"
-          >
-            {isSearchOpen ? (
-              <form className={styles.searchField} onSubmit={handleSearch}>
-                <button
-                  type="button"
-                  className={styles.searchCollapseButton}
-                  onClick={handleCloseSearch}
-                  aria-label="공지 검색 닫기"
-                >
-                  <img src={searchIcon} alt="" aria-hidden="true" />
-                </button>
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchInput}
-                  placeholder="공지 제목 검색"
-                  aria-label="공지 제목 검색"
-                  onChange={(event) => {
-                    setSearchInput(event.target.value)
-                    setSearchKeyword(event.target.value)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') handleCloseSearch()
-                  }}
-                />
-                <button
-                  type="button"
-                  className={styles.searchCloseButton}
-                  onClick={handleCloseSearch}
-                >
-                  닫기
-                </button>
-              </form>
-            ) : (
-              <div className={styles.compactControls}>
-                <button
-                  ref={searchToggleRef}
-                  type="button"
-                  className={`${styles.controlIconButton} ${searchKeyword.trim() ? styles.controlIconButtonActive : ''
-                    }`}
-                  onClick={handleToggleSearch}
-                  aria-label={searchKeyword.trim()
-                    ? `공지 검색 열기, 현재 검색어 ${searchKeyword}`
-                    : '공지 검색 열기'}
-                  aria-expanded={false}
-                >
-                  <img src={searchIcon} alt="" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles.activeFilterButton}
-                  onClick={handleToggleFilter}
-                  aria-expanded={isFilterOpen}
-                  aria-controls="notice-filter-popover"
-                >
-                  <span>{selectedType}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.controlIconButton} ${isFilterOpen ? styles.filterButtonActive : ''
-                    }`}
-                  onClick={handleToggleFilter}
-                  aria-label="공지 유형 필터"
-                  aria-expanded={isFilterOpen}
-                  aria-controls="notice-filter-popover"
-                >
-                  <img src={filterIcon} className={styles.filterIcon} alt="" aria-hidden="true" />
-                </button>
-                {isFilterOpen && (
-                  <NoticeFilterTabs
-                    id="notice-filter-popover"
-                    activeFilter={selectedType}
-                    counts={noticeCounts}
-                    onChange={handleNoticeFilterChange}
-                  />
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* 중요 공지 */}
           {importantNotices.length > 0 && (
-            <section className={styles.noticeSection}>
-
-              <div className={styles.noticeSectionHeader}>
-                <h3>중요 공지</h3>
-              </div>
-
-              <div className={styles.noticeImportantList}>
-
-                {importantNotices.map((notice) => (
-                  <button
-                    key={notice.id}
-                    type="button"
-                    className={styles.noticeImportantCard}
-                    onClick={() =>
-                      openDetailModal(notice)
-                    }
-                  >
-
-                    {/* 중요 표시 */}
-                    <div className={styles.noticeImportantIcon}>
-                      <img
-                        src={importantIcon}
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    <div className={styles.noticeCardContent}>
-                      <div className={styles.noticeCardTitleRow}>
-                        <strong>
-                          {notice.title}
-                        </strong>
-                      </div>
-
-                      <div className={styles.noticeCardMeta}>
-                        {/* 작성자 */}
-                        <span>
-                          {notice.name}
-                        </span>
-
-                        {/* 작성일 */}
-                        <span>
-                          {formatDate(
-                            notice.created_at
-                          )}
-                        </span>
-
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
+            <section className={styles.pinned} aria-labelledby="important-title">
+              <h2 id="important-title">
+                <NoticeIcon name="pin" size={20} />
+                중요 글 <span>{importantNotices.length}</span>
+              </h2>
+              {importantNotices.map(renderRow)}
             </section>
           )}
 
-          {/* 전체 목록 */}
-          <section className={styles.noticeSection}>
-            <div className={styles.noticeSectionHeader}>
-              <h3>전체 목록</h3>
+          <section aria-label="일반 글">
+            <div className={styles.sticky}>
+              <div className={styles.toolbar}>
+                <NoticeFilterTabs
+                  activeFilter={selectedType}
+                  counts={noticeCounts}
+                  onChange={setSelectedType}
+                />
+                <button
+                  ref={searchToggleRef}
+                  type="button"
+                  className={styles.searchToggle}
+                  aria-label={isSearchOpen ? '검색 닫기' : '일반 글 제목 검색'}
+                  aria-expanded={isSearchOpen}
+                  aria-controls={isSearchOpen ? 'notice-search' : undefined}
+                  onClick={() => isSearchOpen ? handleCloseSearch() : setIsSearchOpen(true)}
+                >
+                  <NoticeIcon name="search" size={22} />
+                </button>
+              </div>
+
+              {isSearchOpen && (
+                <form
+                  className={styles.search}
+                  role="search"
+                  id="notice-search"
+                  onSubmit={(event) => event.preventDefault()}
+                >
+                  <NoticeIcon name="search" size={20} />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchInput}
+                    placeholder="일반 글 제목 검색"
+                    aria-label="일반 글 제목 검색"
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault()
+                        handleCloseSearch()
+                      }
+                    }}
+                  />
+                  {searchInput && (
+                    <button type="button" aria-label="검색어 지우기" onClick={clearSearch}>
+                      <NoticeIcon name="close" size={20} />
+                    </button>
+                  )}
+                  <button type="button" onClick={handleCloseSearch}>닫기</button>
+                </form>
+              )}
             </div>
 
-            {/* 데이터가 없는 경우 */}
-            {filteredNormalNotices.length === 0 ? (
-              <div className={styles.noticeEmptyBox}>
-                <strong>
-                  {selectedType !== '전체' || searchKeyword
-                    ? '검색 조건에 맞는 공지나 메모가 없습니다.'
-                    : '등록된 공지나 메모가 없습니다.'}
-                </strong>
-              </div>
-            ) : (
-
-              /* 데이터가 있는 경우 */
-              <div className={styles.noticeGroupList}>
-
-                {Object.entries(
-                  groupedNotices
-                ).map(
-                  ([month, monthNotices]) => (
-
-                    <div
-                      key={month}
-                      className={styles.noticeMonthGroup}
-                    >
-
-                      {/* 월 */}
-                      <p className={styles.noticeMonthTitle}>
-                        {month}
-                      </p>
-
-                      <div className={styles.noticeList}>
-
-                        {monthNotices.map(
-                          (notice: NoticeRow) => (
-
-                            <button
-                              key={notice.id}
-                              type="button"
-                              className={styles.noticeListItem}
-                              onClick={() =>
-                                openDetailModal(notice)
-                              }
-                            >
-
-                              {/* 유형 아이콘 */}
-                              <div
-                                className={styles.noticeListIcon}
-                              >
-                                <img
-                                  src={getNoticeTypeIcon(notice.type)}
-                                  aria-hidden="true"
-                                />
-                              </div>
-
-                              {/* 내용 */}
-                              <div className={styles.noticeListContent}>
-                                <strong>
-                                  {notice.title}
-                                </strong>
-
-                                <div className={styles.noticeListMeta}>
-                                  {/* 작성자 */}
-                                  <span>
-                                    {notice.name}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* 등록일 */}
-                              <time>
-                                {formatDate(
-                                  notice.created_at
-                                )}
-                              </time>
-
-                            </button>
-                          )
-                        )}
-
-                      </div>
-                    </div>
-                  )
-                )}
-
-              </div>
+            {searchKeyword && !isSearchOpen && (
+              <button type="button" className={styles.reset} onClick={clearSearch}>
+                <span>{searchKeyword}</span> 검색 해제 <NoticeIcon name="close" />
+              </button>
             )}
 
+            <span role="status" className={styles.resultCount}>
+              {hasFilter && filteredNormalNotices.length > 0 && `일반 글 ${filteredNormalNotices.length}건`}
+            </span>
+            {!filteredNormalNotices.length ? (
+              <div className={styles.state} role="status">
+                {hasFilter ? '조건에 맞는 글이 없습니다.' : '등록된 일반 글이 없습니다.'}
+                {hasFilter && (
+                  <button type="button" onClick={() => {
+                    setSelectedType('전체')
+                    clearSearch()
+                  }}>
+                    전체 글 보기
+                  </button>
+                )}
+              </div>
+            ) : (
+              Object.entries(groupedNotices).map(([month, notices]) => (
+                <section key={month} className={styles.month}>
+                  <h2>{month}</h2>
+                  {notices.map(renderRow)}
+                </section>
+              ))
+            )}
           </section>
         </>
       )}
 
-      {/* 등록 버튼 */}
-      <button
-        type="button"
-        className={`${styles.noticeAddButton} ${floatingAddButtonStyles.button}`}
-        data-floating-add-button
-        aria-label="공지 또는 메모 등록"
-        onClick={() =>
-          setIsAddModalOpen(true)
-        }
-      >
-        <img src={addIcon} alt="" aria-hidden="true" />
-      </button>
-
-      {/* 등록 모달 */}
       {isAddModalOpen && (
         <NoticeAddModal
           userId={userId}
-          onClose={() =>
-            setIsAddModalOpen(false)
-          }
-          onAdded={handleNoticeChanged}
+          onClose={() => setIsAddModalOpen(false)}
+          onAdded={fetchNotices}
         />
       )}
-
-      {/* 상세 모달 */}
       {selectedNotice && (
         <NoticeDetailModal
           notice={selectedNotice}
           isAdmin={isAdmin}
           onClose={closeDetailModal}
-          onDeleted={handleNoticeChanged}
+          onDeleted={fetchNotices}
           onEdit={openEditModal}
         />
       )}
-
-      {/* 수정 모달 */}
       {editingNotice && (
         <NoticeAddModal
           mode="edit"
           notice={editingNotice}
           userId={userId}
-          onClose={() =>
-            setEditingNotice(null)
-          }
-          onUpdated={handleNoticeUpdated}
+          onClose={() => setEditingNotice(null)}
+          onUpdated={fetchNotices}
           onCancelEdit={cancelEditModal}
         />
       )}
-
     </div>
   )
 }

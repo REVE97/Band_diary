@@ -1,17 +1,13 @@
 import { getLoginUserId } from '@/entities/session'
 import type { NoticeRow } from '@/shared/api/database.types'
-import noticeIcon from '@/shared/assets/images/notice-announcement.svg'
-import memoIcon from '@/shared/assets/images/notice-memo.svg'
 import { errorDetails } from '@/shared/lib/error'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchNoticeList } from '../api/queries'
 
 export function useNoticePage() {
-
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const searchToggleRef = useRef<HTMLButtonElement | null>(null)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
 
   // 유저 데이터 호출
   const userId = getLoginUserId()
@@ -41,8 +37,7 @@ export function useNoticePage() {
   // 제목 검색 입력값
   const [searchInput, setSearchInput] = useState('')
 
-  // 검색 버튼으로 적용된 제목 검색어
-  const [searchKeyword, setSearchKeyword] = useState('')
+  const searchKeyword = searchInput.trim()
 
   // notice 테이블 전체 조회 -> created_at 최신순으로 조회
   const fetchNotices = useCallback(async () => {
@@ -121,7 +116,7 @@ export function useNoticePage() {
   // 전체 목록 유형 및 제목 검색 조건 적용
   const filteredNormalNotices = useMemo(() => {
     const normalizedKeyword =
-      searchKeyword.trim().toLocaleLowerCase()
+      searchKeyword.toLocaleLowerCase()
 
     return normalNotices.filter((notice) => {
       const matchesType =
@@ -162,73 +157,17 @@ export function useNoticePage() {
     )
   }, [filteredNormalNotices])
 
-  // 공지, 메모 아이콘 판별
-  const getNoticeTypeIcon = (type: string) => {
-    if (type === '공지') {
-      return noticeIcon
-    }
-
-    if (type === '메모') {
-      return memoIcon
-    }
-
-    return noticeIcon
-  }
-
-  // 날짜 표시
-  const formatDate = (createdAt: string) => {
-    if (!createdAt) {
-      return '-'
-    }
-
-    const date = new Date(createdAt)
-
-    if (Number.isNaN(date.getTime())) {
-      return '-'
-    }
-
-    return new Intl.DateTimeFormat(
-      'ko-KR',
-      {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }
-    ).format(date)
-  }
-
   useEffect(() => {
-    if (isSearchOpen) searchInputRef.current?.focus()
-  }, [isSearchOpen])
+    if (!isSearchOpen) return
 
-  const handleToggleSearch = () => {
-    setIsFilterOpen(false)
-    setIsSearchOpen((prev) => !prev)
-  }
+    const input = searchInputRef.current
+    input?.focus({ preventScroll: true })
+    input?.scrollIntoView({ block: 'nearest' })
+  }, [isSearchOpen])
 
   const handleCloseSearch = () => {
     setIsSearchOpen(false)
-    window.requestAnimationFrame(() => searchToggleRef.current?.focus())
-  }
-
-  const handleToggleFilter = () => {
-    setIsSearchOpen(false)
-    setIsFilterOpen((prev) => !prev)
-  }
-
-  // 제목 검색 실행
-  const handleSearch = (event: React.FormEvent) => {
-    event.preventDefault()
-
-    setSearchKeyword(
-      searchInput.trim()
-    )
-  }
-
-  // 공지 및 메모 유형 필터 변경
-  const handleNoticeFilterChange = (filterValue: string) => {
-    setSelectedType(filterValue)
-    setIsFilterOpen(false)
+    searchToggleRef.current?.focus({ preventScroll: true })
   }
 
   // 상세 모달 열기
@@ -253,20 +192,10 @@ export function useNoticePage() {
     setSelectedNotice(notice)
   }
 
-  // 공지 등록 / 삭제 후 notice 테이블 다시 조회
-  const handleNoticeChanged = async () => {
-    await fetchNotices()
-  }
-
-  // 공지 수정 후 notice 테이블 다시 조회
-  const handleNoticeUpdated = async () => {
-    await fetchNotices()
-  }
   return {
     searchInputRef,
     searchToggleRef,
     isSearchOpen,
-    isFilterOpen,
     userId,
     isAdmin,
     loading,
@@ -280,24 +209,17 @@ export function useNoticePage() {
     searchInput,
     setSearchInput,
     searchKeyword,
-    setSearchKeyword,
     fetchNotices,
     importantNotices,
     noticeCounts,
     filteredNormalNotices,
     groupedNotices,
-    getNoticeTypeIcon,
-    formatDate,
-    handleToggleSearch,
+    setIsSearchOpen,
+    setSelectedType,
     handleCloseSearch,
-    handleToggleFilter,
-    handleSearch,
-    handleNoticeFilterChange,
     openDetailModal,
     closeDetailModal,
     openEditModal,
     cancelEditModal,
-    handleNoticeChanged,
-    handleNoticeUpdated,
   }
 }

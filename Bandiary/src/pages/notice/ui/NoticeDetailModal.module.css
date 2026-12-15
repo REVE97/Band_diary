@@ -1,242 +1,67 @@
-.placeModalCard {
-  width: 100%;
-  max-width: 390px;
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: 24px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-modal);
-}
-
-.placeModalHeader {
+.category,
+.category > span,
+.meta,
+.actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+}
+
+.category {
   gap: 12px;
-  padding: 20px 20px 0;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.placeModalClose {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
-}
-
-.placeModalCard button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-
-.placeModalCard button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.noticeDetailCard {
-  color: var(--color-text-primary);
-}
-
-.noticeDetailBody {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px 20px 20px;
-}
-
-.noticeDetailBadges {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.noticeTypeBadge,
-.noticeImportantBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.noticeTypeBadge {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.typeDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.noticeImportantBadge {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-
-.noticeDetailTitle {
-  margin: 0;
-  font-size: 25px;
-  font-weight: 900;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.noticeDetailMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--color-divider);
-  color: var(--color-text-muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.noticeDetailMeta strong {
-  color: var(--color-text-primary);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.metaDivider {
-  color: var(--color-text-subtle);
-}
-
-.noticeDetailContentSection > span,
-.imageLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.noticeDetailContentSection p {
-  margin: 0;
-  color: var(--color-text-primary);
   font-size: 14px;
-  line-height: 1.85;
+  font-weight: 500;
+}
+
+.category > span {
+  gap: 4px;
+}
+
+.pinned {
+  color: var(--color-primary-strong);
+}
+
+.meta {
+  margin: 8px 0 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  color: #666570;
+}
+
+.content {
+  margin: 20px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-divider);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  line-height: 1.65;
 }
 
-.noticeDetailImageSection {
-  min-width: 0;
-  margin-top: 4px;
-}
-
-.noticeDetailImage {
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface-muted);
-}
-
-.noticeDetailImage img {
+.image {
   display: block;
   width: 100%;
-  max-height: 420px;
-  object-fit: contain;
+  height: auto;
+  margin-top: 16px;
+  border-radius: 8px;
 }
 
-.noticeDetailActionRow {
-  display: flex;
-  gap: 10px;
-  padding: 14px 20px 18px;
+.actions {
+  justify-content: space-between;
+  margin: -8px calc(-1 * var(--gutter)) 0;
   border-top: 1px solid var(--color-divider);
+  padding: 12px calc(var(--gutter) - 8px) 0;
 }
 
-.noticeEditButton,
-.noticeDeleteButton {
-  min-width: 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 800;
+.actions .remove {
+  color: var(--color-danger-text);
 }
 
-.noticeEditButton {
-  flex: 1.3;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
+@media (hover: hover) {
+  .actions button:hover {
+    background: var(--color-surface-muted);
+  }
 
-.noticeDeleteButton {
-  flex: 1;
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.closeIcon,
-.userIcon,
-.pinIcon,
-.imageIcon,
-.editIcon,
-.deleteIcon {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  background: currentColor;
-  vertical-align: middle;
-}
-
-.closeIcon {
-  mask: url('../../assets/images/close.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/close.svg') center / contain no-repeat;
-}
-
-.userIcon {
-  mask: url('../../assets/images/user.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/user.svg') center / contain no-repeat;
-}
-
-.pinIcon {
-  mask: url('../../assets/images/pin.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/pin.svg') center / contain no-repeat;
-}
-
-.imageIcon {
-  mask: url('../../assets/images/picture.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/picture.svg') center / contain no-repeat;
-}
-
-.editIcon {
-  mask: url('../../assets/images/edit.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/edit.svg') center / contain no-repeat;
-}
-
-.deleteIcon {
-  mask: url('../../assets/images/trash.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/images/trash.svg') center / contain no-repeat;
-}
-
-.pinIcon {
-  width: 16px;
-  height: 16px;
+  .actions .remove:hover {
+    background: var(--color-danger-soft);
+  }
 }

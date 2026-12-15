@@ -2,6 +2,13 @@ import type { NoticeRow } from '@/shared/api/database.types'
 import { errorDetails } from '@/shared/lib/error'
 import type { ResultMessage } from '@/shared/ui/types'
 import { useEffect, useRef, useState } from 'react'
+import supabase from '@/shared/api/supabase'
+import PlaceResultModal from '@/shared/ui/PlaceResultModal'
+import useToast from '@/shared/ui/useToast'
+import NoticeIcon from './NoticeIcon'
+import NoticeSheet from './NoticeSheet'
+import styles from './NoticeAddModal.module.css'
+
 type Props = {
   userId: string
   onClose: () => void
@@ -11,15 +18,6 @@ type Props = {
   onUpdated?: () => void
   onCancelEdit?: (notice: NoticeRow) => void
 }
-
-import ModalPortal from '@/shared/ui/ModalPortal'
-import PlaceResultModal from '@/shared/ui/PlaceResultModal'
-import useToast from '@/shared/ui/useToast'
-
-import cameraIcon from '@/shared/assets/images/notice-camera-black.svg'
-
-import styles from '@/pages/notice/ui/NoticeAddModal.module.css'
-import supabase from '@/shared/api/supabase'
 
 function NoticeAddModal({
   userId,
@@ -406,280 +404,100 @@ function NoticeAddModal({
 
   return (
     <>
-      <ModalPortal
-        onBackdropMouseDown={() => {
-          // Modal 바깥 영역 클릭 시 닫기 - 등록 중에는 닫지 않음
-          if (!submitting) {
-            handleModalClose()
-          }
-        }}
-        onEscapeKey={submitting ? undefined : handleModalClose}
-      >
-        <div
-          className={`${styles.placeModalCard} ${styles.noticeAddModalCard}`}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="notice-add-modal-title"
-        >
-
-          {/* 등록 Modal 헤더 */}
-          <header className={styles.placeModalHeader}>
-            <div>
-              <h2 id="notice-add-modal-title">
-                {isEditMode
-                  ? '공지사항 or 메모 수정'
-                  : '공지사항 or 메모 추가'}
-              </h2>
-              <p>
-                {isEditMode
-                  ? '등록된 공지 또는 메모 내용을 수정해주세요.'
-                  : '밴드원과 공유할 공지 또는 메모를 작성해주세요.'}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className={styles.placeModalClose}
-              aria-label="닫기"
-              disabled={submitting}
-              onClick={handleModalClose}
-            >
-              <span className={styles.closeIcon} aria-hidden="true" />
+      <NoticeSheet
+        title={isEditMode ? '글 수정' : '글쓰기'}
+        busy={submitting}
+        onClose={handleModalClose}
+        footer={
+          <div className={styles.actions}>
+            <button type="button" disabled={submitting} onClick={handleModalClose}>취소</button>
+            <button type="submit" form="notice-form" disabled={submitting}>
+              {isEditMode
+                ? submitting ? '수정 중...' : '수정'
+                : submitting ? '등록 중...' : '등록'}
             </button>
-
-          </header>
-
-          {/* 상세 항목 */}
-          <form
-            className={styles.noticeAddForm}
-            onSubmit={handleSubmit}
-          >
-
-            {/* 유형 */}
-            <section className={styles.noticeFormSection}>
-
-              <label className={styles.noticeFormLabel}>
-                유형
-              </label>
-
-              <div className={styles.noticeTypeSelector}>
-
-                <button
-                  type="button"
-                  className={type === '공지' ? styles.active : ""}
-                  onClick={() =>
-                    setType('공지')
-                  }
-                >
-                  공지
-                </button>
-
-                <button
-                  type="button"
-                  className={type === '메모' ? styles.active : ""}
-                  onClick={() =>
-                    setType('메모')
-                  }
-                >
-                  메모
-                </button>
-
-              </div>
-
-            </section>
-
-            {/* 제목 */}
-            <section className={styles.noticeFormSection}>
-
-              <label
-                className={styles.noticeFormLabel}
-                htmlFor="notice-title"
-              >
-                제목
-              </label>
-
-              <input
-                id="notice-title"
-                className={styles.noticeFormInput}
-                type="text"
-                value={title}
-                maxLength={100}
-                placeholder="제목을 입력해주세요"
-                onChange={(event) =>
-                  setTitle(
-                    event.target.value
-                  )
-                }
-              />
-
-              <span className={styles.noticeInputCount}>
-                {title.length} / 100
-              </span>
-
-            </section>
-
-            {/* 내용 */}
-            <section className={styles.noticeFormSection}>
-
-              <label
-                className={styles.noticeFormLabel}
-                htmlFor="notice-content"
-              >
-                내용
-              </label>
-
-              <textarea
-                id="notice-content"
-                className={styles.noticeFormTextarea}
-                value={content}
-                placeholder="밴드원에게 전달할 내용을 입력해주세요"
-                onChange={(event) =>
-                  setContent(
-                    event.target.value
-                  )
-                }
-              />
-
-            </section>
-
-            {/* 이미지 */}
-            <section className={styles.noticeFormSection}>
-
-              <span className={styles.noticeFormLabel}>
-                이미지
-              </span>
-
-              <div className={styles.noticeImageActionRow}>
-
-                <button
-                  type="button"
-                  className={styles.noticeCameraButton}
-                  onClick={
-                    handleImageButtonClick
-                  }
-                >
-                  <img
-                    src={cameraIcon}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {(imageFile || imagePreview) && (
-                  <button
-                    type="button"
-                    className={styles.noticeImageRemoveButton}
-                    onClick={removeImage}
-                  >
-                    이미지 제거
-                  </button>
-                )}
-
-              </div>
-
-              {/* 실제 file input */}
-              <input
-                ref={fileInputRef}
-                className={styles.noticeHiddenFileInput}
-                type="file"
-                accept="image/*"
-                onChange={handleImageChange}
-              />
-
-              {/* 이미지 미리보기 */}
-              {imagePreview && (
-                <div className={styles.noticeImagePreview}>
-
-                  <img
-                    src={imagePreview}
-                    alt="공지 첨부 이미지 미리보기"
-                  />
-
-                </div>
-              )}
-
-              <p className={styles.noticeImageHelp}>
-                이미지 파일만 첨부할 수 있습니다.
-              </p>
-
-            </section>
-
-            {/* 중요 공지 */}
-            <section className={styles.noticeImportantSetting}>
-
-              <div>
-                <strong>
-                  중요 공지
-                </strong>
-
-                <p>
-                  중요 표시를 하면 목록 최상단에 별도로 표시됩니다.
-                </p>
-              </div>
-
+          </div>
+        }
+      >
+        <form id="notice-form" className={styles.fields} onSubmit={handleSubmit} noValidate>
+          <div className={styles.types} role="group" aria-label="글 유형">
+            {(['공지', '메모'] as const).map((option) => (
               <button
                 type="button"
-                className={important ? styles.noticeStarButton + " " + styles.active : styles.noticeStarButton}
-                aria-label={
-                  important
-                    ? '중요 표시 해제'
-                    : '중요 표시'
-                }
-                aria-pressed={important}
-                onClick={() =>
-                  setImportant(
-                    (prev) => !prev
-                  )
-                }
-              >
-                {important
-                  ? '★'
-                  : '☆'}
-              </button>
-
-            </section>
-
-            {/* 등록 */}
-            {isEditMode ? (
-              <div className={styles.noticeEditSubmitRow}>
-
-                {/* 수정 취소 */}
-                <button
-                  type="button"
-                  className={styles.noticeEditCancelButton}
-                  disabled={submitting}
-                  onClick={handleModalClose}
-                >
-                  취소
-                </button>
-
-                <button
-                  type="submit"
-                  className={styles.primaryButton + " " + styles.noticeSubmitButton}
-                  disabled={submitting}
-                >
-                  {submitting
-                    ? '수정 중...'
-                    : '수정'}
-                </button>
-
-              </div>
-            ) : (
-              <button
-                type="submit"
-                className={styles.primaryButton + " " + styles.noticeSubmitButton}
+                key={option}
+                aria-pressed={type === option}
+                onClick={() => setType(option)}
                 disabled={submitting}
               >
-                {submitting
-                  ? '등록 중...'
-                  : '등록'}
+                <NoticeIcon name={option} />{option}
               </button>
+            ))}
+          </div>
+
+          <div>
+            <div className={styles.title}>
+              <label htmlFor="notice-title">제목</label>
+              <span id="notice-title-count">{title.length} / 100</span>
+            </div>
+            <input
+              id="notice-title"
+              type="text"
+              required
+              maxLength={100}
+              aria-describedby="notice-title-count"
+              placeholder="제목을 입력하세요"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              disabled={submitting}
+            />
+          </div>
+          <label>
+            내용
+            <textarea
+              required
+              placeholder="내용을 입력하세요"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              disabled={submitting}
+            />
+          </label>
+
+          <div>
+            <div className={styles.attachment}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handleImageChange}
+              />
+              <button type="button" onClick={handleImageButtonClick} disabled={submitting}>
+                <NoticeIcon name="picture" />
+                {imagePreview ? '이미지 변경' : '이미지 첨부'}
+              </button>
+              {imagePreview && (
+                <button type="button" className={styles.remove} onClick={removeImage} disabled={submitting}>
+                  이미지 제거
+                </button>
+              )}
+            </div>
+            {imagePreview && (
+              <img className={styles.preview} src={imagePreview} alt="첨부 이미지 미리보기" />
             )}
+          </div>
 
-          </form>
-
-        </div>
-      </ModalPortal>
+          <label className={styles.pin}>
+            <NoticeIcon name="pin" />
+            중요 글로 상단에 고정
+            <input
+              type="checkbox"
+              checked={important}
+              onChange={(event) => setImportant(event.target.checked)}
+              disabled={submitting}
+            />
+          </label>
+        </form>
+      </NoticeSheet>
 
       {/* 결과 모달 */}
       {resultModal && (
