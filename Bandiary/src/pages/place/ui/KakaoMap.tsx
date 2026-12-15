@@ -1,17 +1,15 @@
-import type { Place } from '@/pages/place/model/types'
 import { useEffect, useRef, useState } from 'react'
+import type { Place } from '@/pages/place/model/types'
+import { loadKakaoMaps } from '@/shared/lib/kakaoMaps'
+import controls from './PlaceControls.module.css'
+import styles from './KakaoMap.module.css'
+
 type Props = {
   places: Place[]
   selectedPlace: Place | null
   onSelectPlace: (place: Place) => void
   onClearSelection: () => void
 }
-
-import styles from '@/pages/place/ui/KakaoMap.module.css'
-import parkingMarkerIcon from '@/shared/assets/images/place-parking-marker.svg'
-import restaurantMarkerIcon from '@/shared/assets/images/place-restaurant-marker.svg'
-import studioMarkerIcon from '@/shared/assets/images/place-studio-marker.svg'
-import { loadKakaoMaps } from '@/shared/lib/kakaoMaps'
 
 const seoulCenter = {
   latitude: 37.566826,
@@ -20,11 +18,10 @@ const seoulCenter = {
 
 const getPlaceKey = (place: Place) => `${place.type}-${place.id}`
 
-const getMarkerIcon = (placeType: string) => {
-  if (placeType === 'restaurant') return restaurantMarkerIcon
-  if (placeType === 'parking') return parkingMarkerIcon
-
-  return studioMarkerIcon
+type PlaceMarker = {
+  key: string
+  button: HTMLButtonElement
+  overlay: kakao.maps.CustomOverlay
 }
 
 function KakaoMap({
@@ -37,7 +34,7 @@ function KakaoMap({
   const [loadError, setLoadError] = useState('')
   const mapContainerRef = useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = useRef<kakao.maps.Map | null>(null)
-  const markersRef = useRef<{ key: string; marker: kakao.maps.Marker }[]>([])
+  const markersRef = useRef<PlaceMarker[]>([])
   const clearSelectionRef = useRef(onClearSelection)
 
   useEffect(() => {
@@ -81,13 +78,19 @@ function KakaoMap({
       clearSelectionRef.current?.()
     }
 
+    // 선택 및 추천 영역이 열리면 지도 높이가 달라집니다.
+    const observer = new ResizeObserver(() => {
+      const center = map.getCenter()
+      map.relayout()
+      map.setCenter(center)
+    })
+    observer.observe(mapContainerRef.current)
     mapInstanceRef.current = map
     kakao.maps.event.addListener(map, 'click', handleMapClick)
 
     return () => {
       kakao.maps.event.removeListener(map, 'click', handleMapClick)
-      markersRef.current.forEach(({ marker }) => marker.setMap(null))
-      markersRef.current = []
+      observer.disconnect()
       mapInstanceRef.current = null
     }
   }, [kakao])
@@ -98,74 +101,66 @@ function KakaoMap({
 
     if (!kakao || !kakao.maps || !map) return
 
-    markersRef.current.forEach(({ marker }) => marker.setMap(null))
+    const markers: PlaceMarker[] = []
+    for (const place of places) {
+      const latitude = Number(place.latitude)
+      const longitude = Number(place.longitude)
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue
 
-    const markerSize = new kakao.maps.Size(40, 50)
-    const markerOptions = {
-      offset: new kakao.maps.Point(20, 50),
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = styles.pin
+      button.title = place.name
+      button.setAttribute('aria-label', `${place.name} 선택`)
+      // 화면 밖의 마커까지 탭으로 순회하지 않도록 키보드 선택은 목록에서 제공합니다.
+      button.tabIndex = -1
+      button.onclick = () => onSelectPlace(place)
+
+      const icon = document.createElement('span')
+      icon.className = controls.icon
+      icon.dataset.type = place.type
+      button.append(icon)
+
+      const overlay = new kakao.maps.CustomOverlay({
+        map,
+        position: new kakao.maps.LatLng(latitude, longitude),
+        content: button,
+        clickable: true,
+        yAnchor: 1,
+      })
+      markers.push({ key: getPlaceKey(place), button, overlay })
     }
+    markersRef.current = markers
 
-    markersRef.current = places
-      .filter((place) => {
-        return (
-          Number.isFinite(Number(place.latitude)) &&
-          Number.isFinite(Number(place.longitude))
-        )
-      })
-      .map((place) => {
-        const position = new kakao.maps.LatLng(
-          Number(place.latitude),
-          Number(place.longitude)
-        )
-
-        const markerImage = new kakao.maps.MarkerImage(
-          getMarkerIcon(place.type),
-          markerSize,
-          markerOptions
-        )
-
-        const marker = new kakao.maps.Marker({
-          map,
-          position,
-          image: markerImage,
-          title: place.name,
-        })
-
-        kakao.maps.event.addListener(marker, 'click', () => {
-          onSelectPlace(place)
-        })
-
-        return {
-          key: getPlaceKey(place),
-          marker,
-        }
-      })
+    return () => {
+      markers.forEach(({ overlay }) => overlay.setMap(null))
+      markersRef.current = []
+    }
   }, [kakao, onSelectPlace, places])
 
-  // 카드 또는 마커를 선택하면 해당 좌표를 확대해 보여줍니다.
   useEffect(() => {
     const map = mapInstanceRef.current
+    if (!kakao || !map) return
 
-    if (!kakao || !kakao.maps || !map) return
+    const selectedKey = selectedPlace && getPlaceKey(selectedPlace)
+    markersRef.current.forEach(({ key, button, overlay }) => {
+      const selected = key === selectedKey
+      button.setAttribute('aria-pressed', String(selected))
+      overlay.setZIndex(selected ? 10 : 1)
+    })
 
-    if (!selectedPlace) {
-      markersRef.current.forEach(({ marker }) => marker.setZIndex(1))
-      return
-    }
-
-    const selectedPosition = new kakao.maps.LatLng(
+    if (!selectedPlace) return
+    const position = new kakao.maps.LatLng(
       Number(selectedPlace.latitude),
       Number(selectedPlace.longitude)
     )
-
+    map.relayout()
     map.setLevel(4)
-    map.panTo(selectedPosition)
-
-    const selectedKey = getPlaceKey(selectedPlace)
-
-    markersRef.current.forEach(({ key, marker }) => {
-      marker.setZIndex(key === selectedKey ? 10 : 1)
-    })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      map.setCenter(position)
+    } else {
+      map.panTo(position)
+    }
   }, [kakao, onSelectPlace, places, selectedPlace])
 
   return (

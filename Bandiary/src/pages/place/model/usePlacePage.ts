@@ -1,10 +1,7 @@
 import { getLoginUserId } from '@/entities/session'
-import type { Place, PlaceType, SearchPlace } from '@/pages/place/model/types'
+import type { Place, PlaceFilter, PlaceType, SearchPlace } from '@/pages/place/model/types'
 import type { PlaceRow } from '@/shared/api/database.types'
 import supabase from '@/shared/api/supabase'
-import parkingPlaceIcon from '@/shared/assets/images/place-parking.svg'
-import restaurantPlaceIcon from '@/shared/assets/images/place-restaurant.svg'
-import studioPlaceIcon from '@/shared/assets/images/place-studio.svg'
 import { errorDetails } from '@/shared/lib/error'
 import { loadKakaoMaps } from '@/shared/lib/kakaoMaps'
 import type { ResultModalState } from '@/shared/ui/types'
@@ -23,7 +20,7 @@ const initialForm = {
 
 const getPlaceKey = (place: Place) => `${place.type}-${place.id}`
 
-const placeLabels: Record<string, string> = {
+const placeLabels: Record<PlaceFilter, string> = {
   all: '전체',
   studio: '합주실',
   restaurant: '주변 맛집',
@@ -34,12 +31,6 @@ const nearbyRestaurantRadius = 1000
 
 const nearbyRestaurantLimit = 5
 
-const getPlaceIcon = (placeType: string) => {
-  if (placeType === 'restaurant') return restaurantPlaceIcon
-  if (placeType === 'parking') return parkingPlaceIcon
-
-  return studioPlaceIcon
-}
 export function usePlacePage() {
 
   const { showToast } = useToast()
@@ -49,13 +40,10 @@ export function usePlacePage() {
   // 관리자 여부 확인
   const isAdmin = userId === 'admin'
 
-  const [activeFilter, setActiveFilter] = useState('all')
+  const [activeFilter, setActiveFilter] = useState<PlaceFilter>('all')
   const [searchKeyword, setSearchKeyword] = useState('')
-  const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null)
-  const mapExplorerRef = useRef<HTMLDivElement | null>(null)
-  const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const mapExplorerRef = useRef<HTMLElement | null>(null)
   const nearbyRequestIdRef = useRef(0)
 
   const [isNearbyRestaurantsOpen, setIsNearbyRestaurantsOpen] =
@@ -142,12 +130,6 @@ export function usePlacePage() {
     getParking()
   }, [getParking, getRestaurant, getStudio])
 
-  useEffect(() => {
-    if (isSearchOpen) {
-      searchInputRef.current?.focus()
-    }
-  }, [isSearchOpen])
-
   // 서로 다른 테이블의 데이터를 지도와 목록에서 사용할 공통 형태로 합칩니다.
   const allPlaces = useMemo(() => {
     return [
@@ -210,33 +192,16 @@ export function usePlacePage() {
     setNearbyRestaurantError('')
   }, [])
 
-  const handleFilterChange = (filterValue: string) => {
+  const handleFilterChange = (filterValue: PlaceFilter) => {
     setActiveFilter(filterValue)
     setSelectedPlace(null)
-    setIsFilterOpen(false)
     resetNearbyRestaurants()
   }
 
-  const handleSearchKeywordChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleSearchKeywordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchKeyword(event.target.value)
     setSelectedPlace(null)
     resetNearbyRestaurants()
-  }
-
-  const handleToggleSearch = () => {
-    setIsFilterOpen(false)
-    setIsSearchOpen((prev) => !prev)
-  }
-
-  const handleToggleFilter = () => {
-    setIsSearchOpen(false)
-    setIsFilterOpen((prev) => !prev)
-  }
-
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      setIsSearchOpen(false)
-    }
   }
 
   const handlePlaceClick = useCallback(
@@ -253,7 +218,9 @@ export function usePlacePage() {
       setSelectedPlace(place)
       resetNearbyRestaurants()
       mapExplorerRef.current?.scrollIntoView({
-        behavior: 'smooth',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
         block: 'start',
       })
     },
@@ -637,11 +604,8 @@ export function usePlacePage() {
     isAdmin,
     activeFilter,
     searchKeyword,
-    isSearchOpen,
-    isFilterOpen,
     selectedPlace,
     mapExplorerRef,
-    searchInputRef,
     isNearbyRestaurantsOpen,
     nearbyRestaurantList,
     isLoadingNearbyRestaurants,
@@ -660,9 +624,6 @@ export function usePlacePage() {
     listTitle,
     handleFilterChange,
     handleSearchKeywordChange,
-    handleToggleSearch,
-    handleToggleFilter,
-    handleSearchKeyDown,
     handlePlaceClick,
     handlePlaceCardClick,
     handleClearSelectedPlace,
@@ -684,6 +645,5 @@ export function usePlacePage() {
     handleDeletePlace,
     getPlaceKey,
     placeLabels,
-    getPlaceIcon,
   }
 }
