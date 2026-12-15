@@ -10,11 +10,9 @@
   </tr>
 </table>
 
-<img width="800" height="450" alt="인트로" src="https://github.com/user-attachments/assets/b2a8f441-3a84-4422-bda7-d83d2db18117">
-
 # 🎸 Bandiary
 
-> Current Version: 'v.0.4.2'
+> Current Version: 'v.0.6.0'
 
 밴드별 활동을 기록하고 관리할 수 있는 모바일 중심 웹앱입니다. ( 테스트 시 모바일 환경을 권장합니다. )
 사용자는 자신의 밴드 프로필을 설정하고,</br>
@@ -107,10 +105,9 @@
 ## 📦 Version History
 
 ### v0.6.0 - 2026.12.11 ~ Updating
-* 메인페이지 레이아웃 UI / UX 개선
+* 페이지 레이아웃 UI / UX 개선
 * 로그인 성공 시 페이지 전환 UI / UX 개선
 * 콘텐츠 상세 모달 UI / UX 개선
-* 장소 관리 페이지 UI / UX 개선
 
 ### v0.5.0 - 2026.09.02 ~ 2026.12.10
 * 메인페이지 유튜브 콘텐츠 상세 모달 추가
