@@ -1,28 +1,28 @@
+import { useRef, useState, type ChangeEventHandler } from 'react'
 import type { ProfileForm } from '@/pages/home/model/types'
+import profile from '@/shared/assets/images/default_profile.svg'
+import ModalPortal from '@/shared/ui/ModalPortal'
 import type { InputChange } from '@/shared/ui/types'
-import { useRef, useState } from 'react'
+import styles from './ProfileEditModal.module.css'
+
 type Props = {
+  bandName?: string
   profileForm: ProfileForm
   profileImagePreview: string
+  profileImageFileName?: string
   errorMessage: string
   onClose: () => void
-  onSubmit: () => void
+  onSubmit: () => Promise<void>
   onInputChange: (event: InputChange) => void
   onMembersChange: (members: string[]) => void
-  onImageChange: React.ChangeEventHandler<HTMLInputElement>
+  onImageChange: ChangeEventHandler<HTMLInputElement>
 }
 
-import ModalPortal from '@/shared/ui/ModalPortal'
-
-import styles from '@/pages/home/ui/ProfileEditModal.module.css'
-import addIcon from '@/shared/assets/images/add.svg'
-import profile from '@/shared/assets/images/default_profile.svg'
-import editIcon from '@/shared/assets/images/edit.svg'
-import memberRemoveIcon from '@/shared/assets/images/member-remove.svg'
-
 function ProfileEditModal({
+  bandName,
   profileForm,
   profileImagePreview,
+  profileImageFileName,
   errorMessage,
   onClose,
   onSubmit,
@@ -30,239 +30,169 @@ function ProfileEditModal({
   onMembersChange,
   onImageChange,
 }: Props) {
-  const [selectedFileName, setSelectedFileName] = useState('선택된 파일 없음')
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const memberInputRef = useRef<HTMLInputElement>(null)
+  const memberListRef = useRef<HTMLOListElement>(null)
   const [memberName, setMemberName] = useState('')
-  const [memberErrorMessage, setMemberErrorMessage] = useState('')
-
-  const members = Array.isArray(profileForm.members)
-    ? profileForm.members
-    : []
-
-  // 프로필 이미지 input 접근
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-
-  // 프로필 이미지 수정 버튼
-  const handleImageButtonClick = () => {
-    fileInputRef.current?.click()
-  }
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-
-    if (file) {
-      setSelectedFileName(file.name)
-    } else {
-      setSelectedFileName('선택된 파일 없음')
-    }
-
-    onImageChange(event)
-  }
+  const [memberError, setMemberError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const members = Array.isArray(profileForm.members) ? profileForm.members : []
 
   const handleMemberAdd = () => {
-    const newMemberName = memberName.trim()
-
-    if (!newMemberName) {
-      setMemberErrorMessage('밴드원 이름을 입력해주세요.')
-      return
+    const name = memberName.trim()
+    if (!name || members.includes(name)) {
+      setMemberError(!name ? '밴드원 이름을 입력해주세요.' : '이미 등록된 밴드원입니다.')
+    } else {
+      onMembersChange([...members, name])
+      setMemberName('')
+      setMemberError('')
     }
 
-    if (members.includes(newMemberName)) {
-      setMemberErrorMessage('이미 등록된 밴드원입니다.')
-      return
+    // 명단 길이가 바뀐 뒤에도 입력란과 오류 메시지가 보이도록 합니다.
+    memberInputRef.current?.focus({ preventScroll: true })
+    requestAnimationFrame(() => memberInputRef.current?.scrollIntoView({ block: 'nearest' }))
+  }
+
+  const handleMemberDelete = (index: number) => {
+    onMembersChange(members.filter((_, i) => i !== index))
+    setMemberError('')
+    requestAnimationFrame(() => {
+      const buttons = memberListRef.current?.querySelectorAll('button')
+      const next = buttons?.[index] ?? buttons?.[index - 1] ?? memberInputRef.current
+      next?.focus()
+    })
+  }
+
+  const handleSave = async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      await onSubmit()
+    } finally {
+      setSaving(false)
     }
-
-    onMembersChange([...members, newMemberName])
-    setMemberName('')
-    setMemberErrorMessage('')
-  }
-
-  const handleMemberDelete = (memberIndex: number) => {
-    onMembersChange(
-      members.filter((_, index) => index !== memberIndex)
-    )
-    setMemberErrorMessage('')
-  }
-
-  const handleMemberKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return
-
-    event.preventDefault()
-    handleMemberAdd()
   }
 
   return (
-    <ModalPortal onEscapeKey={onClose}>
+    <ModalPortal placement="bottom" initialFocusRef={titleRef} onEscapeKey={saving ? undefined : onClose}>
       <div
-        className={`${styles.placeModalCard} ${styles.profileEditModalCard}`}
+        className={styles.sheet}
         role="dialog"
+        lang="ko"
         aria-modal="true"
         aria-labelledby="profile-edit-modal-title"
+        aria-busy={saving}
       >
+        <header className={styles.header}>
+          <h2 id="profile-edit-modal-title" tabIndex={-1} ref={titleRef}>프로필 수정</h2>
+          <button type="button" className={styles.close} aria-label="프로필 수정 닫기" onClick={onClose} disabled={saving} />
+        </header>
 
-        {/* 프로필 수정 Modal 헤더 */}
-        <div className={styles.placeModalHeader + " " + styles.profileEditModalHeader}>
-          <h2 id="profile-edit-modal-title">프로필 수정</h2>
-
-          <button
-            type="button"
-            className={styles.placeModalClose}
-            aria-label="프로필 수정 모달 닫기"
-            onClick={onClose}
-          >
-            <span className={styles.closeIcon} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* 프로필 이미지 */}
-        <section className={styles.profileEditImageSection}>
-          <div className={styles.profileEditImageWrap}>
+        <div className={styles.body}>
+          <div className={styles.identity}>
             <img
-              className={styles.profileEditImage}
+              className={styles.avatar}
               src={profileImagePreview || profile}
-              alt="프로필 이미지 미리보기"
+              alt="프로필 사진 미리보기"
             />
-
-            {/* 프로필 이미지 수정 */}
-            <button
-              type="button"
-              className={styles.profileEditImageButton}
-              aria-label="프로필 이미지 변경"
-              onClick={handleImageButtonClick}
-            >
-              <img
-                src={editIcon}
-                alt=""
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
-          <input
-            ref={fileInputRef}
-            id="profileImageFile"
-            className={styles.customFileInput}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-          />
-
-          <p className={styles.profileEditImageHelp}>
-            {selectedFileName === '선택된 파일 없음'
-              ? '프로필 이미지를 변경하려면 아이콘을 눌러주세요.'
-              : selectedFileName}
-          </p>
-        </section>
-
-        {/* 프로필 상세 항목 */}
-        <div className={styles.profileEditForm}>
-
-          {/* 설명 */}
-          <div className={styles.profileEditField}>
-            <label htmlFor="profileDescription">
-              설명
-            </label>
-
-            <div className={styles.profileDescriptionInputWrap}>
-              <textarea
-                id="profileDescription"
-                name="description"
-                value={profileForm.description}
-                maxLength={20}
-                placeholder="밴드 설명을 입력해주세요"
-                onChange={onInputChange}
-              />
-
-              <span className={styles.profileDescriptionCount}>
-                {profileForm.description.length} / 20
-              </span>
-            </div>
-          </div>
-
-          {/* 밴드원 */}
-          <div className={styles.profileEditField}>
-            <div className={styles.profileEditFieldHeader}>
-              <span className={styles.profileMemberLabel}>밴드원</span>
-              <span className={styles.profileMemberCount}>{members.length}명</span>
-            </div>
-
-            {members.length > 0 ? (
-              <div className={styles.profileMemberList}>
-                {members.map((member, index) => (
-                  <div
-                    key={`${member}-${index}`}
-                    className={styles.profileMemberChip}
-                  >
-                    <span>{member}</span>
-
-                    <button
-                      type="button"
-                      aria-label={`${member} 삭제`}
-                      onClick={() => handleMemberDelete(index)}
-                    >
-                      <img src={memberRemoveIcon} alt="" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className={styles.profileMemberEmpty}>
-                등록된 밴드원이 없습니다.
-              </p>
-            )}
-
-            <div className={styles.profileMemberAddRow}>
-              <input
-                type="text"
-                value={memberName}
-                placeholder="밴드원 이름 입력"
-                aria-label="추가할 밴드원 이름"
-                onChange={(event) => {
-                  setMemberName(event.target.value)
-                  setMemberErrorMessage('')
-                }}
-                onKeyDown={handleMemberKeyDown}
-              />
-
+            <div className={styles.photoControls}>
+              {bandName && <p className={styles.bandName}>{bandName}</p>}
+              <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={onImageChange} />
               <button
                 type="button"
-                className={styles.profileMemberAddButton}
-                aria-label="밴드원 추가"
-                onClick={handleMemberAdd}
+                className={styles.changePhoto}
+                aria-label="프로필 사진 변경"
+                disabled={saving}
+                onClick={() => fileInputRef.current?.click()}
               >
-                <img src={addIcon} alt="" aria-hidden="true" />
+                사진 변경
               </button>
+              {profileImageFileName && <p className={styles.fileName} role="status">{profileImageFileName}</p>}
             </div>
-
-            <p
-              className={
-                memberErrorMessage
-                  ? styles.profileMemberError
-                  : styles.profileMemberHelp
-              }
-            >
-              {memberErrorMessage ||
-                '이름을 입력한 후 + 버튼을 눌러주세요.'}
-            </p>
           </div>
 
+          <div className={styles.section}>
+            <div className={styles.labelRow}>
+              <label htmlFor="profileDescription">밴드 소개</label>
+              <span id="profile-description-count">{profileForm.description.length} / 20</span>
+            </div>
+            <textarea
+              id="profileDescription"
+              name="description"
+              value={profileForm.description}
+              maxLength={20}
+              aria-describedby="profile-description-count"
+              placeholder="밴드 소개를 입력하세요"
+              disabled={saving}
+              onChange={onInputChange}
+            />
+          </div>
+
+          <section className={styles.section} aria-labelledby="profile-members-title">
+            <div className={styles.labelRow}>
+              <h3 id="profile-members-title">밴드원</h3>
+              <span aria-live="polite" aria-atomic="true">{members.length}명</span>
+            </div>
+            {members.length ? (
+              <ol className={styles.members} ref={memberListRef}>
+                {members.map((member, index) => (
+                  <li key={`${member}-${index}`}>
+                    <span className={styles.index} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                    <span className={styles.name}>{member}</span>
+                    <button
+                      type="button"
+                      className={styles.remove}
+                      aria-label={`${member} 삭제`}
+                      onClick={() => handleMemberDelete(index)}
+                      disabled={saving}
+                    />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className={styles.empty}>등록된 밴드원이 없습니다.</p>
+            )}
+
+            <div className={styles.addRow}>
+              <input
+                type="text"
+                ref={memberInputRef}
+                value={memberName}
+                placeholder="밴드원 이름"
+                aria-label="추가할 밴드원 이름"
+                aria-invalid={Boolean(memberError)}
+                aria-describedby={memberError ? 'profile-member-error' : undefined}
+                autoComplete="off"
+                enterKeyHint="done"
+                disabled={saving}
+                onChange={(event) => {
+                  setMemberName(event.target.value)
+                  setMemberError('')
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return
+                  event.preventDefault()
+                  handleMemberAdd()
+                }}
+              />
+              <button type="button" className={styles.add} aria-label="밴드원 추가" onClick={handleMemberAdd} disabled={saving}>
+                추가
+              </button>
+            </div>
+            {memberError && <p id="profile-member-error" className={styles.error} role="alert">{memberError}</p>}
+          </section>
         </div>
 
-        {errorMessage && (
-          <p className={styles.loginError + " " + styles.profileEditError}>
-            {errorMessage}
-          </p>
-        )}
-
-        <div className={styles.profileEditSubmitArea}>
-          {/* 프로필 수정 저장 */}
-          <button
-            type="button"
-            className={styles.primaryButton + " " + styles.profileEditSubmitButton}
-            onClick={onSubmit}
-          >
-            저장하기
-          </button>
-        </div>
+        <footer className={styles.footer}>
+          {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
+          <div className={styles.actions}>
+            <button type="button" onClick={onClose} disabled={saving}>취소</button>
+            <button type="button" className={styles.save} onClick={handleSave} disabled={saving}>
+              {saving ? '저장 중…' : '저장하기'}
+            </button>
+          </div>
+        </footer>
       </div>
     </ModalPortal>
   )

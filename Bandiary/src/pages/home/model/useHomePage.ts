@@ -478,6 +478,11 @@ export function useHomePage() {
     })
 
   // 프로필 수정 Modal 관련 메서드
+  useEffect(() => {
+    if (!profileImagePreview.startsWith('blob:')) return
+    return () => URL.revokeObjectURL(profileImagePreview)
+  }, [profileImagePreview])
+
   const handleOpenProfileModal = () => {
     const currentProfile = profileInfo[0]
 
@@ -1408,6 +1413,7 @@ export function useHomePage() {
     setIsMembersTooltipOpen,
     membersTooltipRef,
     profileImagePreview,
+    profileImageFileName: profileImageFile?.name,
     content,
     activeContentFilter,
     contentListSectionRef,

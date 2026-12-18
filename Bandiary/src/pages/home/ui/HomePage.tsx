@@ -26,6 +26,7 @@ function HomePage() {
     setIsMembersTooltipOpen,
     membersTooltipRef,
     profileImagePreview,
+    profileImageFileName,
     activeContentFilter,
     contentListSectionRef,
     isContentModalOpen,
@@ -261,8 +262,10 @@ function HomePage() {
 
       {isProfileModalOpen && (
         <ProfileEditModal
+          bandName={profileInfo[0]?.bandName}
           profileForm={profileForm}
           profileImagePreview={profileImagePreview}
+          profileImageFileName={profileImageFileName}
           errorMessage={errorMessage}
           onClose={handleCloseProfileModal}
           onSubmit={handleUpdateProfile}
