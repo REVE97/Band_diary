@@ -17,7 +17,9 @@ function MobileLayout({ children }: Props) {
       <div className={`${styles.mobileShell} ${isLoginPage ? styles.loginShell : ''}`} data-mobile-shell>
         {!isLoginPage && <Header />}
 
+        {/* 로그인 화면과 앱 화면의 스크롤 위치를 분리해 로고가 항상 보이게 합니다. */}
         <main
+          key={isLoginPage ? 'login' : 'app'}
           className={`${styles.pageContent} ${isLoginPage ? styles.loginOnly : ''}`}
           data-page-scroll-container
         >

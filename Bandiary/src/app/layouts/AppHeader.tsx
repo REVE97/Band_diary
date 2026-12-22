@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { flushSync } from 'react-dom'
+import { Link } from 'react-router-dom'
 
 import logo from '@/shared/assets/images/logo.svg'
 import logoutIcon from '@/shared/assets/images/logout.svg'
+import { useViewTransitionNavigate } from '@/shared/lib/useViewTransitionNavigate'
 
 import styles from '@/app/layouts/AppHeader.module.css'
 import LogoutConfirmModal from '@/app/layouts/modal/LogoutConfirmModal'
 
 function AppHeader() {
-  const navigate = useNavigate()
+  const transitionNavigate = useViewTransitionNavigate()
 
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false)
 
@@ -24,13 +26,10 @@ function AppHeader() {
 
   // 확인 버튼을 눌렀을 때 실제 로그아웃 처리
   const logout = () => {
+    // 전환 시작 화면에 확인 모달과 배경 블러가 남지 않도록 먼저 닫습니다.
+    flushSync(closeLogoutModal)
     sessionStorage.removeItem('bandiaryLoginUser')
-
-    setIsLogoutModalOpen(false)
-
-    navigate('/login', {
-      replace: true,
-    })
+    transitionNavigate('/login', { replace: true })
   }
 
   return (
